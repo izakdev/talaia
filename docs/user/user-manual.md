@@ -335,6 +335,7 @@ Create a user just for Talaia, in *System > Access > Users*:
 | `Reporting: Traffic` | WAN traffic |
 | `Lobby: Dashboard` | RAM, disk and version |
 | `VPN: WireGuard: Status` | WireGuard status, only if you turn its option on |
+| `Status: OpenVPN` | OpenVPN status, only if you turn its option on |
 
 3. Create an API key and copy each value into its field.
 
@@ -358,6 +359,10 @@ WAN speed appears from the second reading on and is the average over the refresh
 **WireGuard on OPNsense:** if you use WireGuard on OPNsense, turn on **Show WireGuard status** in the connection and give the user the `VPN: WireGuard: Status` privilege. That privilege also allows starting and stopping WireGuard; Talaia only uses it to read. The block adds a section with each instance, whether it is up or down, its connected peers out of the total, and its traffic. If an instance goes down, the status becomes **WireGuard tunnel down**, in amber, unless a gateway is failing. A peer counts as connected if it has made contact in the last 5 minutes, according to OPNsense. Peer names aren't shown.
 
 ![OPNsense block with WireGuard](img/22-panel-opnsense-wireguard.png)
+
+**OpenVPN on OPNsense:** if you use OpenVPN on OPNsense, turn on **Show OpenVPN status** in the connection and give the user the `Status: OpenVPN` privilege. That privilege also allows starting, stopping and restarting OpenVPN and killing sessions; Talaia only uses it to read. It is independent of WireGuard: you can see both VPNs, just one or neither. The block adds a section with each instance, with its name, whether it is a server or a client, and whether it is up (or connected, for a client) or down; for servers, how many clients are connected, and below, the traffic. If an enabled instance isn't running or a client can't connect, the status becomes **OpenVPN instance down**, in amber, unless a gateway is failing or a WireGuard tunnel is down. Client names and addresses aren't shown, and OPNsense only reports connected clients, not the total.
+
+![OPNsense block with OpenVPN and WireGuard](img/33-panel-opnsense-openvpn.png)
 
 ### Portainer
 
@@ -766,7 +771,7 @@ Telegram and ntfy.sh need the Talaia machine to have Internet access. If it does
 - A connection has a single content: if it is on two pages, it looks the same on both.
 - It doesn't update itself: you have to run the update command.
 - The OPNsense block doesn't show its pending updates.
-- The Portainer and WGDashboard blocks, and OPNsense's WireGuard, don't detail each container or peer: they only give counts.
+- The Portainer and WGDashboard blocks, and OPNsense's WireGuard and OpenVPN, don't detail each container or peer: they only give counts.
 - The QNAP block uses QTS's default temperature thresholds, not yours, and doesn't tell which volume is on a USB disk.
 - The UPS block shows a single UPS, without voltages or load, and the connection to NUT isn't encrypted; no password travels over it.
 - Availability checks one device per connection, only over TCP or HTTP, without ping, and only an HTTP 2xx or 3xx code counts as a response.

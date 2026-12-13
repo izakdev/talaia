@@ -22,6 +22,10 @@ const NoteLimitedPrivileges = "limited_privileges"
 // el privilegio «VPN: WireGuard: Status».
 const OptionShowWireGuard = "show_wireguard"
 
+// OptionShowOpenVPN añade el estado de las instancias de OpenVPN. Necesita el
+// privilegio «Status: OpenVPN».
+const OptionShowOpenVPN = "show_openvpn"
+
 // Estados públicos de un gateway.
 const (
 	GatewayOnline      = "online"
@@ -38,6 +42,7 @@ const (
 	pathDisk        = "/api/diagnostics/system/system_disk"
 	pathTraffic     = "/api/diagnostics/traffic/interface"
 	pathWireGuard   = "/api/wireguard/service/show"
+	pathOpenVPN     = "/api/openvpn/service/search_sessions"
 )
 
 // Gateway es el estado público de un gateway. No incluye sus direcciones.
@@ -73,6 +78,29 @@ type WireGuard struct {
 	Tunnels []WireGuardTunnel `json:"tunnels"`
 }
 
+// Papeles de una instancia de OpenVPN.
+const (
+	OpenVPNServer = "server"
+	OpenVPNClient = "client"
+)
+
+// OpenVPNInstance es el estado público de una instancia de OpenVPN. No incluye
+// los nombres de los clientes conectados, sus usuarios ni sus direcciones.
+type OpenVPNInstance struct {
+	Name             string `json:"name"`
+	Role             string `json:"role"`
+	Up               bool   `json:"up"`
+	ConnectedClients int    `json:"connected_clients"`
+	ReceivedBytes    int64  `json:"received_bytes"`
+	SentBytes        int64  `json:"sent_bytes"`
+}
+
+// OpenVPN agrupa las instancias. Existe solo si la opción está activa y el
+// usuario tiene el privilegio.
+type OpenVPN struct {
+	Instances []OpenVPNInstance `json:"instances"`
+}
+
 // Data es la información pública de un OPNsense. No incluye el nombre del
 // equipo, las direcciones ni los procesos.
 type Data struct {
@@ -86,6 +114,7 @@ type Data struct {
 	Gateways      []Gateway  `json:"gateways"`
 	WAN           *Traffic   `json:"wan,omitempty"`
 	WireGuard     *WireGuard `json:"wireguard,omitempty"`
+	OpenVPN       *OpenVPN   `json:"openvpn,omitempty"`
 	limited       bool
 }
 
@@ -236,7 +265,103 @@ func (c *client) Collect(ctx context.Context) (any, error) {
 			data.WireGuard = buildWireGuard(*wireGuard.Rows)
 		}
 	}
+
+	if c.cfg.Options[OptionShowOpenVPN] {
+		var openVPN openVPNResponse
+		err := c.get(ctx, pathOpenVPN, &openVPN)
+		switch {
+		case integrations.Code(err) == integrations.CodeUnauthorized:
+			data.limited = true
+		case err != nil:
+			return nil, err
+		case openVPN.Rows == nil:
+			return nil, foreignResponse()
+		default:
+			data.OpenVPN = buildOpenVPN(*openVPN.Rows)
+		}
+	}
 	return data, nil
+}
+
+// flexInt lee un contador que OpenVPN da como texto, como número o como null.
+type flexInt int64
+
+func (f *flexInt) UnmarshalJSON(b []byte) error {
+	text := strings.Trim(string(b), `"`)
+	if text == "" || text == "null" {
+		*f = 0
+		return nil
+	}
+	n, err := strconv.ParseInt(text, 10, 64)
+	if err != nil {
+		return err
+	}
+	*f = flexInt(n)
+	return nil
+}
+
+// openVPNRecord lee solo los campos públicos de una sesión. El nombre común,
+// el usuario, las direcciones y el socket no se decodifican.
+type openVPNRecord struct {
+	ID          string  `json:"id"`
+	Type        string  `json:"type"`
+	Status      *string `json:"status"`
+	Description *string `json:"description"`
+	IsClient    *bool   `json:"is_client"`
+	Received    flexInt `json:"bytes_received"`
+	Sent        flexInt `json:"bytes_sent"`
+}
+
+type openVPNResponse struct {
+	Rows *[]openVPNRecord `json:"rows"`
+}
+
+// buildOpenVPN agrupa las sesiones por instancia. Un servidor con clientes da
+// una fila por cliente, cuyo id empieza por el de la instancia seguido de «_»;
+// un servidor sin clientes, una fila; una instancia activada que no está en
+// marcha, una fila sin estado. Un servidor está en marcha si responde («ok») y
+// un cliente, si está conectado.
+func buildOpenVPN(records []openVPNRecord) *OpenVPN {
+	vpn := &OpenVPN{Instances: []OpenVPNInstance{}}
+	index := map[string]int{}
+	for _, r := range records {
+		if r.Type != OpenVPNServer && r.Type != OpenVPNClient {
+			continue
+		}
+		id := r.ID
+		connected := r.IsClient != nil && *r.IsClient
+		if connected {
+			id, _, _ = strings.Cut(id, "_")
+		}
+		key := r.Type + "/" + id
+		i, ok := index[key]
+		if !ok {
+			i = len(vpn.Instances)
+			index[key] = i
+			name := ""
+			if r.Description != nil {
+				name = *r.Description
+			}
+			vpn.Instances = append(vpn.Instances, OpenVPNInstance{Name: name, Role: r.Type})
+		}
+		instance := &vpn.Instances[i]
+		status := ""
+		if r.Status != nil {
+			status = *r.Status
+		}
+		switch r.Type {
+		case OpenVPNServer:
+			instance.Up = instance.Up || status == "ok"
+		case OpenVPNClient:
+			instance.Up = instance.Up || status == "connected"
+		}
+		if connected && r.Type == OpenVPNServer {
+			instance.ConnectedClients++
+		}
+		instance.ReceivedBytes += int64(r.Received)
+		instance.SentBytes += int64(r.Sent)
+	}
+	return vpn
 }
 
 type wireGuardRecord struct {

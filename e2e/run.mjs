@@ -1047,6 +1047,54 @@ const scenarios = [
     await page.setViewportSize({ width: 1280, height: 800 });
     await toAdmin();
   }],
+  ["E2E-56", "OpenVPN en el bloque de OPNsense, opcional, junto a WireGuard y sin nombres de clientes", async () => {
+    assert.doesNotMatch(await publicDashboard(), /"openvpn":/);
+    await row("Cortafuegos").getByRole("button", { name: "Editar" }).click();
+    // WireGuard sigue marcado (E2E-36): se pueden ver las dos VPN a la vez.
+    assert.equal(await page.getByLabel(/estado de WireGuard/).isChecked(), true);
+    await page.getByLabel(/estado de OpenVPN/).check();
+    opnsense.state.openvpn = false;
+    await page.getByRole("button", { name: "Probar conexión" }).click();
+    await page.locator("dialog p[role=status]").getByText("Conexión correcta").waitFor();
+    await page.getByText("Faltan algunos datos").waitFor();
+    opnsense.state.openvpn = true;
+    await page.getByRole("button", { name: "Guardar" }).click();
+    await page.locator("dialog").waitFor({ state: "detached" });
+    await toDashboard();
+    const block = page.locator(".service", { hasText: "Cortafuegos" });
+    const state = block.locator(".service-state");
+    await block.locator(".ha-entities li", { hasText: "Acceso móvil" }).getByText("Servidor, Activo, 2 clientes conectados").waitFor();
+    await block.locator(".ha-entities li", { hasText: "Sede" }).getByText("Cliente, Conectado").waitFor();
+    await block.getByText("Tráfico de OpenVPN: 612 MiB recibidos y 1 GiB enviados").waitFor();
+    await block.locator(".ha-entities li", { hasText: "Acceso remoto" }).getByText("Activa, 1/2 peers conectados").waitFor();
+    await state.getByText("Gateways en línea").waitFor();
+    await block.getByText(/Mbit\/s/).first().waitFor({ timeout: 20000 });
+    await shot(block, "33-panel-opnsense-openvpn");
+    const body = await publicDashboard();
+    for (const leak of ["cliente-ovpn-simulado", "198.51.100.2", "203.0.113", "10.88.0", "10.89.0", "50721", "aaaa1111", ".sock", "AES-256"]) {
+      assert.equal(body.includes(leak), false, leak);
+    }
+    opnsense.state.openvpnDown = true;
+    await state.getByText("Instancia OpenVPN caída").waitFor();
+    await block.locator(".ha-entities li", { hasText: "Acceso móvil" }).getByText("Servidor, Caído").waitFor();
+    opnsense.state.gateway = "down";
+    await state.getByText("Gateway caído").waitFor();
+    opnsense.state.gateway = "none";
+    opnsense.state.openvpnDown = false;
+    await state.getByText("Gateways en línea").waitFor();
+    // Sin la casilla, desaparece la sección y no se consulta.
+    await toAdmin();
+    await row("Cortafuegos").getByRole("button", { name: "Editar" }).click();
+    await page.getByLabel(/estado de OpenVPN/).uncheck();
+    await page.getByRole("button", { name: "Guardar" }).click();
+    await page.locator("dialog").waitFor({ state: "detached" });
+    let withoutOpenVPN = false;
+    for (let i = 0; i < 40 && !withoutOpenVPN; i++) {
+      withoutOpenVPN = !/"openvpn":/.test(await publicDashboard());
+      if (!withoutOpenVPN) await page.waitForTimeout(250);
+    }
+    assert.ok(withoutOpenVPN, "sin la casilla, el panel no incluye OpenVPN");
+  }],
   ["E2E-39", "Alta de QNAP por SNMPv3", async () => {
     await page.goto(`${BASE}/admin/connections/new`);
     await page.getByRole("button", { name: /QNAP/ }).click();
@@ -1744,7 +1792,7 @@ const scenarios = [
   }],
   ["E2E-14", "La API pública no expone configuración ni credenciales", async () => {
     const body = await publicDashboard();
-    for (const leak of [USER, PASSWORD, TOKEN, HA_TOKEN, OPN_KEY, OPN_SECRET, "localhost:13002", "192.0.2.11", "192.0.2.50", "cortafuegos.simulado", "proceso-simulado", "pppoe1", PORTAINER_TOKEN, "192.0.2.60", "docker.simulado", "instancia-simulada", WGDASHBOARD_KEY, "clave-privada-simulada", "clave-publica-simulada", "10.66.0", "51666", "wg-simulado", "vpn.simulado", "192.0.2.53", QNAP_USER, QNAP_AUTH, QNAP_PRIV, "snmp://", NUT_UPS, NUT_SERIAL, "nut://", "127.0.0.1:13007", device.host, "tcp://", AVAILABILITY_PATH, "ipp://", printer.host, PRINTER_NAME, PRINTER_LOCATION, PRINTER_SERIAL, "base_url", "link_url", "secret", "privacy_secret", TELEGRAM_TOKEN, NTFY_TOPIC, NTFY_TOKEN, WEBHOOK_PATH, "chat_id", "-1001234"]) {
+    for (const leak of [USER, PASSWORD, TOKEN, HA_TOKEN, OPN_KEY, OPN_SECRET, "localhost:13002", "192.0.2.11", "192.0.2.50", "cortafuegos.simulado", "proceso-simulado", "pppoe1", PORTAINER_TOKEN, "192.0.2.60", "docker.simulado", "instancia-simulada", WGDASHBOARD_KEY, "clave-privada-simulada", "clave-publica-simulada", "10.66.0", "51666", "wg-simulado", "cliente-ovpn-simulado", "10.88.0", "10.89.0", "203.0.113.30", "aaaa1111-simulada", ".sock", "AES-256", "vpn.simulado", "192.0.2.53", QNAP_USER, QNAP_AUTH, QNAP_PRIV, "snmp://", NUT_UPS, NUT_SERIAL, "nut://", "127.0.0.1:13007", device.host, "tcp://", AVAILABILITY_PATH, "ipp://", printer.host, PRINTER_NAME, PRINTER_LOCATION, PRINTER_SERIAL, "base_url", "link_url", "secret", "privacy_secret", TELEGRAM_TOKEN, NTFY_TOPIC, NTFY_TOKEN, WEBHOOK_PATH, "chat_id", "-1001234"]) {
       assert.equal(body.includes(leak), false, leak);
     }
     const headers = (await fetch(BASE)).headers;

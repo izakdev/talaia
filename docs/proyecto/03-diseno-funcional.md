@@ -337,6 +337,7 @@ Cada envío espera hasta 30 s la respuesta del canal. Un aviso fallido se reinte
 | Sin gateways | OPNsense no devuelve ninguno | Neutro |
 | Gateway degradado | Alguno con pérdida o latencia alta | Triángulo ámbar |
 | Túnel WireGuard caído | Con la opción de WireGuard, alguna instancia caída y ningún gateway con fallos | Triángulo ámbar |
+| Instancia OpenVPN caída | Con la opción de OpenVPN, alguna instancia activada que no está en marcha o un cliente sin conectar, sin gateways con fallos ni túneles WireGuard caídos | Triángulo ámbar |
 | Gateway caído | Alguno caído | Cuadrado rojo |
 | Con fallos | La última consulta ha fallado | Cuadrado rojo, mensaje de error y último dato atenuado |
 
@@ -348,8 +349,9 @@ Cada envío espera hasta 30 s la respuesta del canal. Un aviso fallido se reinte
 | Gateways | Nombre y estado; latencia y pérdida si existen |
 | WAN | Velocidad de descarga y subida, y total desde el arranque de la interfaz. La velocidad aparece a partir de la segunda lectura, mientras indica «Midiendo…» |
 | WireGuard | Solo con la opción activa: una fila por instancia con su estado y sus peers conectados sobre el total, y el tráfico recibido y enviado. Sin nombres de peers; ver DEC-35 |
+| OpenVPN | Solo con la opción activa: una fila por instancia con su nombre (o su papel, si no tiene), si es servidor o cliente, si está activa (servidor), conectada (cliente) o caída, y los clientes conectados a cada servidor; debajo, el tráfico recibido y enviado. Sin nombres de clientes ni direcciones; ver DEC-61. Con las dos opciones, WireGuard va antes que OpenVPN |
 
-En las filas de gateways y de WireGuard, si no caben en una línea, se reparte primero el estado; un nombre sin espacios solo se parte si no cabe en toda la fila.
+En las filas de gateways, de WireGuard y de OpenVPN, si no caben en una línea, se reparte primero el estado; un nombre sin espacios solo se parte si no cabe en toda la fila.
 
 **Estados de un bloque de Portainer:**
 
