@@ -1,4 +1,4 @@
-import type { OPNsenseData, OPNsenseGateway, OPNsenseTunnel } from "../api";
+import type { OPNsenseData, OPNsenseGateway, OPNsenseOpenVPNInstance, OPNsenseTunnel } from "../api";
 import { useI18n } from "../i18n";
 import { formatBytes } from "./homeassistant";
 import type { Widget } from "./types";
@@ -60,6 +60,52 @@ function WireGuard({ tunnels }: { tunnels: OPNsenseTunnel[] }) {
       {received + sent > 0 && (
         <p className="service-foot">
           {t("opnsense.wireguard.traffic", { received: formatBytes(received, decimal), sent: formatBytes(sent, decimal) })}
+        </p>
+      )}
+    </div>
+  );
+}
+
+function OpenVPNRow({ instance }: { instance: OPNsenseOpenVPNInstance }) {
+  const { t } = useI18n();
+  const role = t(`opnsense.openvpn.${instance.role}`);
+  const details = instance.name ? [role] : [];
+  details.push(t(instance.up ? `opnsense.openvpn.up.${instance.role}` : "opnsense.openvpn.down"));
+  if (instance.up && instance.role === "server") {
+    details.push(
+      instance.connected_clients === 1
+        ? t("opnsense.openvpn.clients.one")
+        : t("opnsense.openvpn.clients.other", { count: instance.connected_clients }),
+    );
+  }
+  return (
+    <li className={instance.up ? undefined : "no-data"}>
+      <span>{instance.name || role}</span>
+      <span>{details.join(", ")}</span>
+    </li>
+  );
+}
+
+function OpenVPN({ instances }: { instances: OPNsenseOpenVPNInstance[] }) {
+  const { t, lang } = useI18n();
+  const decimal = new Intl.NumberFormat(lang, { maximumFractionDigits: 1 });
+  const received = instances.reduce((total, instance) => total + instance.received_bytes, 0);
+  const sent = instances.reduce((total, instance) => total + instance.sent_bytes, 0);
+  return (
+    <div className="ha-section">
+      <h3>{t("opnsense.openvpn")}</h3>
+      {instances.length === 0 ? (
+        <p className="service-foot">{t("opnsense.openvpn.none")}</p>
+      ) : (
+        <ul className="ha-entities gateways">
+          {instances.map((instance, i) => (
+            <OpenVPNRow key={i} instance={instance} />
+          ))}
+        </ul>
+      )}
+      {received + sent > 0 && (
+        <p className="service-foot">
+          {t("opnsense.openvpn.traffic", { received: formatBytes(received, decimal), sent: formatBytes(sent, decimal) })}
         </p>
       )}
     </div>
@@ -131,6 +177,7 @@ function OPNsense({ data }: { data: OPNsenseData }) {
         </div>
       )}
       {data.wireguard && <WireGuard tunnels={data.wireguard.tunnels} />}
+      {data.openvpn && <OpenVPN instances={data.openvpn.instances} />}
     </>
   );
 }

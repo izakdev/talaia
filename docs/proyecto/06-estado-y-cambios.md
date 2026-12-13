@@ -24,8 +24,15 @@
 | 18 | Impresora por IPP: estado, avisos y nivel de los tóneres | Terminado y verificado con la impresora del cliente (en reposo, con sus cuatro tóneres, y con la tapa abierta en rojo), publicado en `v0.6.0` |
 | 19 | Panel con torre lateral: resumen con motivo, accesos y bloques más densos | Terminado y verificado en Safari con el panel real del cliente, publicado en `v0.7.0` |
 | 20 | Enlaces guardados en grupos y accesos a elegir en la columna | Terminado y verificado con el panel real del cliente, publicado en `v0.8.0` |
+| 21 | OPNsense: estado de OpenVPN, junto a WireGuard | Terminado y verificado con el OPNsense del cliente |
 
 ## Historial
+
+### Hito 21 (2026-12-13)
+
+**Añadido:**
+- Opción de OPNsense **Mostrar el estado de OpenVPN** (DEC-61), independiente de la de WireGuard: se pueden ver las dos VPN, una o ninguna. El bloque añade una sección con cada instancia, si es servidor o cliente, si está activa o caída, los clientes conectados a cada servidor y el tráfico, sin nombres de clientes ni direcciones.
+- Estado **Instancia OpenVPN caída**, en ámbar.
 
 ### `v0.8.0` (2026-11-25)
 

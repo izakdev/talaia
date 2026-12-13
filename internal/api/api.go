@@ -428,7 +428,7 @@ var connectionTypes = map[string]struct {
 	"adguard":       {needsUsername: true, options: []string{adguard.OptionShowTopDomains}},
 	"availability":  {noSecret: true},
 	"nut":           {noSecret: true},
-	"opnsense":      {needsUsername: true, options: []string{opnsense.OptionShowWireGuard}},
+	"opnsense":      {needsUsername: true, options: []string{opnsense.OptionShowWireGuard, opnsense.OptionShowOpenVPN}},
 	"portainer":     {},
 	"printer":       {noSecret: true},
 	"qnap":          {needsUsername: true, options: []string{qnap.OptionPrivacyAES}},

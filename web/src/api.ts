@@ -222,6 +222,16 @@ export interface OPNsenseData {
     transmit_bits_per_second?: number;
   };
   wireguard?: { tunnels: OPNsenseTunnel[] };
+  openvpn?: { instances: OPNsenseOpenVPNInstance[] };
+}
+
+export interface OPNsenseOpenVPNInstance {
+  name: string;
+  role: "server" | "client";
+  up: boolean;
+  connected_clients: number;
+  received_bytes: number;
+  sent_bytes: number;
 }
 
 export interface OPNsenseTunnel {

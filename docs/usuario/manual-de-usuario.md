@@ -335,6 +335,7 @@ Crea un usuario solo para Talaia, en *System > Access > Users*:
 | `Reporting: Traffic` | Tráfico de la WAN |
 | `Lobby: Dashboard` | RAM, disco y versión |
 | `VPN: WireGuard: Status` | Estado de WireGuard, solo si activas su opción |
+| `Status: OpenVPN` | Estado de OpenVPN, solo si activas su opción |
 
 3. Crea una API key y copia cada valor en su campo.
 
@@ -358,6 +359,10 @@ La velocidad de la WAN aparece a partir de la segunda lectura y es la media del 
 **WireGuard en OPNsense:** si usas WireGuard en OPNsense, activa **Mostrar el estado de WireGuard** en la conexión y añade al usuario el privilegio `VPN: WireGuard: Status`. Ese privilegio también permite arrancar y parar WireGuard; Talaia solo lo usa para leer. El bloque añade una sección con cada instancia, si está activa o caída, sus peers conectados sobre el total y el tráfico. Si una instancia cae, el estado pasa a **Túnel WireGuard caído**, en ámbar, salvo que haya un gateway con fallos. Un peer cuenta como conectado si ha contactado en los últimos 5 minutos, según OPNsense. Los nombres de los peers no se muestran.
 
 ![Bloque de OPNsense con WireGuard](img/22-panel-opnsense-wireguard.png)
+
+**OpenVPN en OPNsense:** si usas OpenVPN en OPNsense, activa **Mostrar el estado de OpenVPN** en la conexión y añade al usuario el privilegio `Status: OpenVPN`. Ese privilegio también permite arrancar, parar y reiniciar OpenVPN y cortar sesiones; Talaia solo lo usa para leer. Es independiente de WireGuard: puedes ver las dos VPN, solo una o ninguna. El bloque añade una sección con cada instancia, con su nombre, si es servidor o cliente y si está activa (o conectada, en un cliente) o caída; en los servidores, cuántos clientes hay conectados, y debajo, el tráfico. Si una instancia activada no está en marcha o un cliente no conecta, el estado pasa a **Instancia OpenVPN caída**, en ámbar, salvo que haya un gateway con fallos o un túnel WireGuard caído. No se muestran los nombres de los clientes ni sus direcciones, y OPNsense solo da los clientes conectados, no el total.
+
+![Bloque de OPNsense con OpenVPN y WireGuard](img/33-panel-opnsense-openvpn.png)
 
 ### Portainer
 
@@ -766,7 +771,7 @@ Telegram y ntfy.sh necesitan que el equipo de Talaia tenga salida a Internet. Si
 - Una conexión tiene un solo contenido: si está en dos páginas, se ve igual en ambas.
 - No se actualiza solo: hay que ejecutar el comando de actualización.
 - El bloque de OPNsense no muestra sus actualizaciones pendientes.
-- Los bloques de Portainer y WGDashboard, y el WireGuard de OPNsense, no detallan cada contenedor ni cada peer: solo dan recuentos.
+- Los bloques de Portainer y WGDashboard, y el WireGuard y el OpenVPN de OPNsense, no detallan cada contenedor ni cada peer: solo dan recuentos.
 - El bloque de QNAP usa los umbrales de temperatura de QTS por defecto, no los tuyos, y no distingue qué volumen es de un disco USB.
 - El bloque del SAI muestra un solo SAI, sin tensiones ni consumo, y la conexión con NUT no va cifrada; no viaja ninguna contraseña.
 - La disponibilidad comprueba un equipo por conexión, solo por TCP o HTTP, sin ping, y solo cuenta como respuesta un código HTTP 2xx o 3xx.

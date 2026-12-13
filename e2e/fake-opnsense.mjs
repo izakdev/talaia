@@ -5,7 +5,7 @@ export const OPN_KEY = "clave-de-api-de-prueba";
 export const OPN_SECRET = "secreto-de-api-de-prueba";
 
 export function fakeOPNsense(port) {
-  const state = { gateway: "none", monitored: true, limited: false, received: 88000000000, sent: 21000000000, wireguard: true, tunnelDown: false, tunnelName: "Acceso remoto" };
+  const state = { gateway: "none", monitored: true, limited: false, received: 88000000000, sent: 21000000000, wireguard: true, tunnelDown: false, tunnelName: "Acceso remoto", openvpn: true, openvpnDown: false };
   const authorized = (req) =>
     req.headers.authorization === `Basic ${Buffer.from(`${OPN_KEY}:${OPN_SECRET}`).toString("base64")}`;
   const routes = {
@@ -83,12 +83,52 @@ export function fakeOPNsense(port) {
     ];
     return { total: rows.length, rowCount: rows.length, current: 1, rows };
   };
+  // Forma de /api/openvpn/service/search_sessions de un OPNsense 26.7 real: un
+  // servidor da una fila por cliente conectado; un cliente, una fila con su estado.
+  const session = (name, address, rx, tx) => ({
+    socket: "/var/etc/openvpn/instance-aaaa1111-simulada.sock",
+    status: "ok",
+    type: "server",
+    id: `aaaa1111-simulada_udp4:${address}:50721`,
+    description: "Acceso móvil",
+    common_name: name,
+    real_address: `udp4:${address}:50721`,
+    virtual_address: "10.88.0.2",
+    virtual_ipv6_address: "",
+    bytes_received: String(rx),
+    bytes_sent: String(tx),
+    connected_since: "2026-12-13 21:01:57",
+    connected_since__time_t_: "1797192117",
+    username: name,
+    client_id: "457",
+    peer_id: "1",
+    data_channel_cipher: "AES-256-GCM",
+    is_client: true,
+  });
+  routes["/api/openvpn/service/search_sessions"] = () => {
+    const rows = state.openvpnDown
+      ? [{ id: "aaaa1111-simulada", service_id: "openvpn/aaaa1111-simulada", type: "server", description: "Acceso móvil", status: null }]
+      : [session("cliente-ovpn-simulado-movil", "198.51.100.21", 268435456, 805306368), session("cliente-ovpn-simulado-portatil", "198.51.100.22", 268435456, 268435456)];
+    rows.push({
+      socket: "/var/etc/openvpn/instance-bbbb2222-simulada.sock",
+      status: "connected",
+      type: "client",
+      id: "bbbb2222-simulada",
+      description: "Sede",
+      real_address: "203.0.113.30",
+      virtual_address: "10.89.0.6",
+      bytes_received: "104857600",
+      bytes_sent: "52428800",
+      timestamp: 1797184800,
+    });
+    return { total: rows.length, rowCount: rows.length, current: 1, rows };
+  };
   const handler = (req, res) => {
     if (!authorized(req)) {
       res.writeHead(401).end();
       return;
     }
-    if ((state.limited && req.url.startsWith("/api/diagnostics/system/")) || (!state.wireguard && req.url.startsWith("/api/wireguard/"))) {
+    if ((state.limited && req.url.startsWith("/api/diagnostics/system/")) || (!state.wireguard && req.url.startsWith("/api/wireguard/")) || (!state.openvpn && req.url.startsWith("/api/openvpn/"))) {
       res.writeHead(403).end(JSON.stringify({ status: 403, message: "Forbidden" }));
       return;
     }

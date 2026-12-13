@@ -32,7 +32,7 @@
 | Proxmox VE | Nodes, VMs and LXCs running, CPU and RAM per node, optional guest detail |
 | Home Assistant | Resources, a summary of lights, switches and automations, power and energy, chosen entities |
 | AdGuard Home | Protection status, queries, block rate, response time, optional top domains |
-| OPNsense | Gateways, WAN traffic and speed, resources, optional WireGuard status |
+| OPNsense | Gateways, WAN traffic and speed, resources, optional WireGuard and OpenVPN status |
 | Portainer | Environments, running and unhealthy containers, stacks |
 | WGDashboard | Tunnels, connected peers and traffic |
 | QNAP | Disks with SMART health and temperature, volumes, CPU, RAM and temperatures, over SNMPv3 |

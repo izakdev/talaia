@@ -20,6 +20,8 @@ func (d Data) State() integrations.State {
 		return integrations.State{Tone: integrations.ToneWarn, Key: "opnsense.degraded"}
 	case d.WireGuard != nil && slices.ContainsFunc(d.WireGuard.Tunnels, func(t WireGuardTunnel) bool { return !t.Up }):
 		return integrations.State{Tone: integrations.ToneWarn, Key: "opnsense.wireguardDown"}
+	case d.OpenVPN != nil && slices.ContainsFunc(d.OpenVPN.Instances, func(i OpenVPNInstance) bool { return !i.Up }):
+		return integrations.State{Tone: integrations.ToneWarn, Key: "opnsense.openvpnDown"}
 	// Un gateway sin monitorizar siempre figura como correcto: no demuestra que haya conexión.
 	case !has("online"):
 		return integrations.State{Tone: integrations.ToneMuted, Key: "opnsense.unmonitored"}
