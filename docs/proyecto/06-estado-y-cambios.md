@@ -24,9 +24,13 @@
 | 18 | Impresora por IPP: estado, avisos y nivel de los tóneres | Terminado y verificado con la impresora del cliente (en reposo, con sus cuatro tóneres, y con la tapa abierta en rojo), publicado en `v0.6.0` |
 | 19 | Panel con torre lateral: resumen con motivo, accesos y bloques más densos | Terminado y verificado en Safari con el panel real del cliente, publicado en `v0.7.0` |
 | 20 | Enlaces guardados en grupos y accesos a elegir en la columna | Terminado y verificado con el panel real del cliente, publicado en `v0.8.0` |
-| 21 | OPNsense: estado de OpenVPN, junto a WireGuard | Terminado y verificado con el OPNsense del cliente |
+| 21 | OPNsense: estado de OpenVPN, junto a WireGuard | Terminado y verificado con el OPNsense del cliente, publicado en `v0.9.0` |
 
 ## Historial
+
+### `v0.9.0` (2026-12-13)
+
+Trae el hito 21: la opción de OPNsense **Mostrar el estado de OpenVPN**, junto a la de WireGuard, con cada instancia, si está activa, los clientes conectados a cada servidor y el tráfico, y el estado **Instancia OpenVPN caída**. Incluye los binarios para amd64 y arm64, las sumas SHA-256 y el instalador; se actualiza desde `v0.8.0` con `talaia-proxmox.sh update`.
 
 ### Hito 21 (2026-12-13)
 
