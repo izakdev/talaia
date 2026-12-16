@@ -45,3 +45,12 @@ En `.claude/`, versionadas con el proyecto:
 - Una rama y un pull request por hito; si el anterior no está fusionado, la rama parte de él.
 - Mensajes de commit en español.
 - Integraciones de solo lectura; los datos que devuelven son públicos, sin URL ni credenciales.
+
+## Trabajo entre dispositivos (Mac / LXC)
+- El repo vive en el NAS: es la misma carpeta, accesible desde el Mac y el LXC en sus rutas correspondientes.
+- Usar un solo dispositivo a la vez. Antes de cambiar de dispositivo, commit en una rama.
+- Al empezar, leer `NOTAS.md` si existe. Al cerrar o cuando se pida, actualizarlo con: dónde estamos, qué falta y decisiones tomadas.
+- Datos de ejecución (`talaia.db`, `secret.key`): siempre en un directorio local de cada máquina, nunca en el NAS (SQLite WAL no es fiable sobre NFS). En el LXC: `-data ~/talaia-data`.
+- `data/` del repo es solo respaldo; no ejecutar Talaia sobre él.
+- `bin/` y `web/dist` están en la carpeta compartida: compilar solo en un dispositivo cada vez.
+- El LXC tiene Go, Node 24, make, jq y gcc. Si falta otra herramienta, indicarlo.
