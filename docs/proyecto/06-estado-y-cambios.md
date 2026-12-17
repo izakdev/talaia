@@ -25,7 +25,7 @@
 | 19 | Panel con torre lateral: resumen con motivo, accesos y bloques más densos | Terminado y verificado en Safari con el panel real del cliente, publicado en `v0.7.0` |
 | 20 | Enlaces guardados en grupos y accesos a elegir en la columna | Terminado y verificado con el panel real del cliente, publicado en `v0.8.0` |
 | 21 | OPNsense: estado de OpenVPN, junto a WireGuard | Terminado y verificado con el OPNsense del cliente, publicado en `v0.9.0` |
-| 22 | Mosquitto por MQTT: estado, clientes, mensajes y tiempo encendido | Programado; pendiente de verificar con el Mosquitto del cliente |
+| 22 | Mosquitto por MQTT: estado, clientes, mensajes y tiempo encendido | Terminado y verificado con el Mosquitto del cliente |
 
 ## Historial
 
@@ -35,6 +35,8 @@
 - Integración «Mosquitto», por MQTT (`mqtt://` o `mqtts://`): si el broker funciona, los clientes conectados, los mensajes recibidos por minuto, el tiempo encendido y la versión. Si el broker no deja leer sus estadísticas, el bloque sigue en verde y lo indica.
 - Usuario y contraseña opcionales, por primera vez en una integración (DEC-64).
 - Cliente MQTT propio que solo sabe leer (DEC-62); servirá también para Zigbee2MQTT, en el hito 23.
+
+**Verificado:** con el Mosquitto 2.1.4 del cliente, sin usuario: bloque en verde con sus cifras y su versión.
 
 **Corregido:**
 - `make docs-check` ya no falla con los archivos `._` que macOS deja en las carpetas de red.
