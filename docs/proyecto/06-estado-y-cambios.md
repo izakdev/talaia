@@ -36,7 +36,7 @@
 - Usuario y contraseña opcionales, por primera vez en una integración (DEC-64).
 - Cliente MQTT propio que solo sabe leer (DEC-62); servirá también para Zigbee2MQTT, en el hito 23.
 
-**Verificado:** con el Mosquitto 2.1.4 del cliente, sin usuario: bloque en verde con sus cifras y su versión.
+**Verificado:** con el Mosquitto 2.1.4 del cliente, sin usuario: bloque en verde con sus cifras y su versión, actualizado en vivo, y en rojo con el broker parado.
 
 **Corregido:**
 - `make docs-check` ya no falla con los archivos `._` que macOS deja en las carpetas de red.
