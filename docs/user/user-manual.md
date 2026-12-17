@@ -2,7 +2,7 @@
 
 Talaia is a dashboard that shows the status of your homelab services at a glance. It is meant to be your browser's start page.
 
-> **Manual version:** `v0.9.0`. The panel has a side column with the summary, shortcuts to the services you choose and your own links to other sites, in groups. Each block shows its service's icon, which you can change. It shows data from AdGuard Home, Proxmox VE, Home Assistant, OPNsense, Portainer, WGDashboard, QNAP, a UPS through NUT and a printer over IPP, checks whether other network devices respond, and sends notifications through Telegram, ntfy or a webhook when a service changes state. See the [current limitations](#current-limitations).
+> **Manual version:** `v0.9.0`. The panel has a side column with the summary, shortcuts to the services you choose and your own links to other sites, in groups. Each block shows its service's icon, which you can change. It shows data from AdGuard Home, Proxmox VE, Home Assistant, OPNsense, Portainer, WGDashboard, QNAP, a UPS through NUT, a printer over IPP and a Mosquitto broker, checks whether other network devices respond, and sends notifications through Telegram, ntfy or a webhook when a service changes state. See the [current limitations](#current-limitations).
 >
 > This manual is a translation of the [Spanish user manual](../usuario/manual-de-usuario.md), which is the reference. The project documentation is only in Spanish.
 
@@ -555,6 +555,40 @@ IPP doesn't give the **drum**, the **transfer belt**, the **waste toner box** or
 | Red square: **Stopped** | The printer has stopped for another reason |
 | Red square: **Failing** | The printer doesn't respond: switched off, off the network or with IPP turned off |
 
+### Mosquitto
+
+Talaia reads the status of the **Mosquitto** broker over **MQTT**, the same protocol your devices use. It only connects, reads its statistics and disconnects: it **never publishes messages**, so it can't trigger anything. The Talaia machine must reach the broker's **TCP 1883** port, or **8883** if it uses TLS.
+
+| Field | What to enter |
+|---|---|
+| MQTT broker address | `mqtt://` and the broker address, for example `mqtt://mosquitto.local`. Use `mqtts://` if it has TLS. Add `:port` if it isn't 1883 or 8883 |
+| User (optional) | The MQTT user. Leave it empty if your broker doesn't ask for one |
+| Password | That user's password. You can only type it if there is a user |
+| Link to open the service | Optional. Without it, the block name links nowhere |
+| Don't verify the TLS certificate | Only has an effect with `mqtts://` and a self-signed certificate |
+
+If the broker asks for a user, create one for Talaia with `mosquitto_passwd`. If you already use a permissions file (`acl_file`), being able to read the statistics is enough:
+
+```
+user talaia
+topic read $SYS/#
+```
+
+If you have no permissions file, don't create one just for this: as soon as it exists, the other users lose any access that isn't written in it. The reference is the [Mosquitto documentation](https://mosquitto.org/man/mosquitto-conf-5.html).
+
+To remove the credentials from a connection, edit it and leave the user empty: the stored password is deleted.
+
+![Mosquitto block](img/34-panel-mosquitto.png)
+
+The block shows the connected clients, the messages it receives per minute and how long it has been up. In the footer, the version. Talaia may count itself among the clients. It doesn't show the address, the user or which clients they are. MQTT doesn't give the machine's CPU or memory: if it runs on Proxmox, see them in its block.
+
+**Mosquitto status:**
+
+| Indicator | Meaning |
+|---|---|
+| Green circle: **Running** | The broker accepts the connection. If it also says **No statistics**, it works but doesn't let Talaia's user read them |
+| Red square: **Failing** | The broker doesn't respond or rejects the user or the password |
+
 ## Editing and deleting connections
 
 **Edit:** click **Edit** on the connection. Leave the credential empty to keep the current one. If you change the URL, you'll have to enter it again: this prevents sending it to another server by mistake.
@@ -759,6 +793,7 @@ Telegram and ntfy.sh need the Talaia machine to have Internet access. If it does
 | QNAP doesn't respond in time | Check that SNMP is enabled with version SNMP V3, that the privacy protocol matches and that the firewall lets UDP 161 through |
 | An availability device shows amber with HTTP 401 or 404 | The page you gave asks for a password or doesn't exist. Use the main page or a `tcp://` address with the port of its web interface |
 | The printer doesn't connect | Check that IPP is on in the printer and that the firewall lets TCP 631 through. With IPPS, the port may be another one, such as 443 |
+| Mosquitto doesn't connect | Check that the firewall lets TCP 1883 through, or 8883 with TLS, from the Talaia machine, and that the broker listens on the network (`listener 1883` in `mosquitto.conf`) |
 | The UPS doesn't connect | Check the `LISTEN` line of `upsd.conf` on the machine with the UPS and that the firewall lets TCP 3493 through |
 | An alert says "the channel rejects the token or key" | Check the Telegram bot token or the ntfy token. If you revoked it in @BotFather, enter the new one |
 | An alert says "the channel rejected the message" | In Telegram, check the chat ID and that you wrote to the bot first or that the bot is still in the group. In ntfy, check the topic and whether your server lets you publish to it |
@@ -776,6 +811,7 @@ Telegram and ntfy.sh need the Talaia machine to have Internet access. If it does
 - The UPS block shows a single UPS, without voltages or load, and the connection to NUT isn't encrypted; no password travels over it.
 - Availability checks one device per connection, only over TCP or HTTP, without ping, and only an HTTP 2xx or 3xx code counts as a response.
 - The printer block doesn't show the drum, the belt, the waste toner box or the page counter, because IPP doesn't give them, and with `ipp://` the query isn't encrypted; no password travels over it.
+- The Mosquitto block doesn't show its machine's CPU or memory, and with `mqtt://` the password, if there is one, travels unencrypted.
 - Notifications alert on colour changes, without reminders: a label change within the same colour doesn't alert, and every active channel receives every alert.
 
 The status of each item is in [Status and changes](../proyecto/06-estado-y-cambios.md), in Spanish.

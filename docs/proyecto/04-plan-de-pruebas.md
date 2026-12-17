@@ -64,6 +64,7 @@ Las pruebas E2E comparten un único recorrido: cada escenario parte del estado q
 | `TestQNAPConnectionRules` | QNAP exige `snmp://`, las dos claves a la vez y de al menos 8 caracteres; las guarda juntas y sin devolverlas, las conserva si llegan vacías, desactiva TLS y no publica la dirección como enlace | RF-102, RF-14, RF-25 |
 | `TestPrinterConnectionRules` | Impresora exige `ipp://` o `ipps://` sin credenciales, puerto 0 ni consulta; se crea sin credencial ni usuario, normaliza la dirección, desactiva TLS en `ipp://` y lo respeta en `ipps://`, no guarda un secreto aunque llegue y no publica la dirección | RF-119, RF-14 |
 | `TestNUTConnectionRules` | SAI (NUT) exige `nut://` y un nombre de SAI válido; se crea sin credencial ni usuario, no guarda un secreto aunque llegue, cambia de dirección sin pedirlo, desactiva TLS y no publica la dirección ni el SAI | RF-105, RF-14 |
+| `TestMosquittoConnectionRules` | Mosquitto exige `mqtt://` o `mqtts://` sin ruta; el usuario es opcional; la contraseña es obligatoria si lo hay, se guarda con sus espacios, se conserva al editar, se vuelve a pedir al cambiar la dirección o añadir usuario y se borra al quitarlo; la prueba de conexión sigue las mismas reglas; el TLS solo se guarda en `mqtts://`, y el panel no publica nada de ello | RF-124, RF-125, RF-14 |
 | `TestAvailabilityConnectionRules` | Disponibilidad exige `tcp://host:puerto` o `http(s)://` sin credenciales ni consulta; se crea sin credencial ni usuario, guarda «No verificar TLS» solo con `https://` y no publica la dirección | RF-114, RF-116 |
 | `TestChannelsNeverExposeSecrets` | Ninguna respuesta de canales, pruebas, registro ni ajustes incluye el token, el tópico ni la URL del webhook; una edición con secretos en blanco los conserva y la prueba los usa; el primer canal fija el idioma | RF-108, RF-111 |
 | `TestChannelValidation` | Rechaza nombres vacíos o largos, tipos desconocidos, URL sin `http(s)`, tokens y chat ID de Telegram mal formados y tópicos con espacios; acepta ntfy sin servidor y un `@canal` | RF-108 |
@@ -279,6 +280,32 @@ Las pruebas E2E comparten un único recorrido: cada escenario parte del estado q
 | `TestParseIgnoresBadMarkers` | Un color que no es `#RRGGBB`, un tipo desconocido, un nivel fuera de 0 a 100 o un nivel bajo negativo no se publican tal cual; el nombre se recorta | RF-117, RF-119 |
 | `TestState` (printer) | Mismo color y etiqueta que el bloque: cada motivo que impide imprimir en rojo, detenida en rojo, los mismos como aviso y los que no impiden imprimir en ámbar, cada color de proceso bajo y otro consumible bajo en ámbar, un aviso desconocido en ámbar, imprimiendo y lista en verde, y lista sin niveles conocidos; cada clave está en los textos de ambos idiomas | RF-113, RF-118 |
 
+### `internal/integrations/mqtt`
+
+| Prueba | Verifica | Requisitos |
+|---|---|---|
+| `TestParseURL` | `mqtt://` y `mqtts://` con sus puertos por defecto, IPv6 y ruta; rechaza otros esquemas, sin equipo, credenciales, consulta, fragmento y puertos fuera de rango | RF-123 |
+| `TestReadReturnsRetained` | Recibe los mensajes retenidos que se piden, también uno de 200 KB, sin esperar de más | RF-123 |
+| `TestReadMissingTopics` | Un tópico que no existe o está denegado falta en el resultado, sin error | RF-123 |
+| `TestReadTwice` | Dos lecturas en la misma conexión no se mezclan | RF-123 |
+| `TestCredentials` | Conecta con usuario y contraseña, sin quitarle los espacios; la contraseña mala o la falta de usuario dan `unauthorized` | RF-124 |
+| `TestDialErrors` | Un servidor HTTP o que cierra da `bad_response`; uno que no contesta, `timeout`; un puerto cerrado, `unreachable` | RF-21, RF-123 |
+| `TestOversizedPacket` | Un paquete de más de 8 MiB se rechaza sin leerlo | RF-123 |
+| `TestOnlyReads` | Solo envía `CONNECT`, `SUBSCRIBE` y `DISCONNECT` | RF-125, RNF-02 |
+| `TestClientIDChanges` | Cada conexión usa un identificador distinto | RF-123 |
+
+### `internal/integrations/mosquitto`
+
+| Prueba | Verifica | Requisitos |
+|---|---|---|
+| `TestCollect` (mosquitto) | Lee la versión, los clientes, los mensajes por minuto y el tiempo encendido con la forma de un Mosquitto real | RF-123 |
+| `TestCollectWithoutStats` | Sin estadísticas no falla y lo indica | RF-123 |
+| `TestCollectSkipsBadValues` | Un valor vacío, negativo o que no es un número se omite, no sale como 0 | RF-123 |
+| `TestMosquittoDataHidesConnection` | Los datos no incluyen la dirección, el usuario, la contraseña ni el identificador de cliente | RF-125, RNF-02 |
+| `TestMosquittoErrors` | Contraseña mala, `unauthorized`; broker parado, `unreachable` | RF-21, RF-124 |
+| `TestMosquittoTarget` | Acepta `mqtts://` y rechaza una ruta | RF-123 |
+| `TestState` (mosquitto) | Verde con datos y sin estadísticas; la clave está en los textos de ambos idiomas | RF-113, RF-123 |
+
 ### `internal/notify`
 
 | Prueba | Verifica | Requisitos |
@@ -389,8 +416,10 @@ Las pruebas E2E comparten un único recorrido: cada escenario parte del estado q
 | E2E-54 | Panel completo con todos los servicios a un cuarto: a 2000 × 1100 px, cuatro por fila y sin desplazarse; a 1470 × 830 px, la columna a la vista, tres por fila, ninguno por debajo de 340 px y sin desbordamiento | RF-27, RF-120 |
 | E2E-55 | Un servicio con **Mostrar en los accesos de la columna** desmarcado sale de la columna y vuelve al marcarlo; en **Enlaces**, sin grupos se explica la pantalla; se crean grupos y enlaces, uno con icono buscado; una URL `ftp://` muestra su error y no se guarda nada; se reordenan grupos y enlaces y se guarda. En la columna van «Servicios» y los grupos en su orden, sin el vacío, con sus enlaces en orden y el icono; un enlace abre su sitio en otra pestaña con `noopener noreferrer`. A 375 px, la fila lleva el nombre de cada grupo delante de sus enlaces, de al menos 44 px | RF-121 |
 | E2E-56 | OpenVPN en el bloque de OPNsense: sin la casilla no se publica; al marcarla sin el privilegio, «Faltan algunos datos»; con él, servidor con sus clientes y cliente conectado, junto a WireGuard, sin nombres de clientes ni direcciones; «Instancia OpenVPN caída» en ámbar por debajo de «Gateway caído»; al desmarcarla desaparece | RF-20, RF-73, RF-122 |
+| E2E-57 | Alta de Mosquitto: sin usuario no se puede escribir contraseña; `http://` rechazado; conexión correcta sin credenciales, aviso si el broker no deja leer sus estadísticas, contraseña mala rechazada y alta con usuario y contraseña | RF-10, RF-123, RF-124 |
+| E2E-58 | Mosquitto en el panel: «En marcha», clientes, mensajes por minuto, tiempo encendido y versión, sin enlace; sin estadísticas sigue en verde; caída en rojo y recuperación; sin dirección, usuario ni contraseña en la API pública, y sin haber publicado ningún mensaje en el broker | RF-123, RF-125, RNF-02 |
 
-Los servicios simulados reproducen las rutas y la forma de respuesta usadas. El receptor de avisos simulado (`e2e/fake-notify.mjs`) hace de API de bots de Telegram, gracias a `TALAIA_TELEGRAM_API`, de servidor ntfy y de webhook, y guarda cada mensaje. La impresora simulada (`e2e/fake-printer.mjs`) solo responde a `Get-Printer-Attributes` por `POST` en `/ipp/print`, con la forma de la Brother real. El QNAP simulado es un agente SNMPv3 (`net-snmp`) con AES, porque el OpenSSL de Node no trae DES; ver DEC-43. Las discrepancias con el servicio real las cubren las verificaciones manuales.
+Los servicios simulados reproducen las rutas y la forma de respuesta usadas. El receptor de avisos simulado (`e2e/fake-notify.mjs`) hace de API de bots de Telegram, gracias a `TALAIA_TELEGRAM_API`, de servidor ntfy y de webhook, y guarda cada mensaje. El broker simulado (`e2e/fake-mqtt.mjs`) habla MQTT 3.1.1, entrega mensajes retenidos con la forma de los de un Mosquitto real y cuenta los mensajes que le publican. La impresora simulada (`e2e/fake-printer.mjs`) solo responde a `Get-Printer-Attributes` por `POST` en `/ipp/print`, con la forma de la Brother real. El QNAP simulado es un agente SNMPv3 (`net-snmp`) con AES, porque el OpenSSL de Node no trae DES; ver DEC-43. Las discrepancias con el servicio real las cubren las verificaciones manuales.
 
 ## Pruebas del instalador
 
@@ -432,6 +461,7 @@ El workflow también prueba todo cuando no puede calcular la lista: en un push q
 
 | Fecha | Versión de Talaia | Servicio | Resultado |
 |---|---|---|---|
+| 2026-12-17 | Hito 22, antes de programar | Mosquitto 2.1.4 y Zigbee2MQTT 2.6.0 reales del cliente, leídos por MQTT desde la red del LXC de Talaia con un script que solo se suscribe y que oculta direcciones, nombres y credenciales | Confirmado: los cuatro tópicos de `$SYS` llegan retenidos y al momento, como `mosquitto version N`, `N seconds`, un entero y un decimal. La conexión tarda unos milisegundos. `uptime` no está en la documentación actual, pero se publica |
 | 2026-12-13 | `v0.9.0` | Proxmox VE real del cliente, actualización con el instalador descargado de GitHub y sin `--binary`, desde el binario de prueba del hito 21 (`v0.8.0-2-g09c3914-dirty`) | Correcto según la salida del instalador: actualizado a `v0.9.0`, con copia de seguridad de la versión anterior dentro del contenedor |
 | 2026-12-13 | `v0.9.0` | Versión publicada por `release.yml` | Correcto: no preliminar y marcada como la última, con ambos binarios, sumas e instalador. Descargados desde `releases/latest/download`: sumas correctas, binarios ELF amd64 y arm64, el de amd64 indica `v0.9.0` e incluye la ruta `/api/openvpn/service/search_sessions`, e instalador idéntico al del repositorio |
 | 2026-12-13 | Hito 21, binario de la rama | Proxmox VE 9.2 real del cliente, actualización con `talaia-proxmox.sh update --binary`, y su OPNsense 26.7 con la opción de OpenVPN marcada | Correcto. El bloque muestra la sección OpenVPN con el servidor por su descripción, «Servidor, Activo, 1 cliente conectado», y el tráfico en KiB, sin nombres de clientes ni direcciones; el estado sigue siendo el de los gateways. El primer intento de actualización se canceló al copiar la base de datos (código 129, sin mensaje) y volvió a la versión anterior sin perder datos; la misma copia hecha a mano funcionó y el segundo intento terminó bien. No se ha reproducido |
@@ -523,8 +553,10 @@ El workflow también prueba todo cuando no puede calcular la lista: en un push q
 - Impresora: RFC 8010 (codificación de IPP) para la cabecera, las etiquetas de valor, los atributos con varios valores y las colecciones; RFC 8011 (modelo de IPP) para `Get-Printer-Attributes`, `printer-state` y los sufijos de `printer-state-reasons` (5.4.12); PWG 5100.9 para los motivos de consumibles y bandejas; y los atributos `marker-*` de CUPS (`ipp-attributes`), recogidos en PWG 5100.13. Para SNMP, la Printer-MIB (RFC 3805) y la HOST-RESOURCES-MIB (RFC 2790).
 - Disponibilidad: RFC 9110 (semántica de HTTP), apartado 15, para las clases de código 2xx y 3xx; y la documentación de `net.Dialer` y `net/http` de Go para los plazos y la clasificación de errores. Los TL-SG108PE v5 (TP-Link Easy Smart) no tienen API ni SNMP: solo su interfaz web por HTTP, que exige la contraseña de administrador y no se usa.
 - WGDashboard: código de la v4.3.4, en `src/dashboard.py` y `src/modules/WireguardConfiguration.py`, para rutas, autenticación, registro de accesos y cálculo de los peers conectados.
+- Mosquitto: páginas `mosquitto(8)`, para los tópicos de `$SYS`, y `mosquitto.conf(5)`, para `allow_anonymous`, los usuarios y las ACL; y la especificación de MQTT 3.1.1 de OASIS, para los paquetes, la longitud y los códigos de `CONNACK` y `SUBACK`.
 
 **Aún sin verificar:**
+- **Mosquitto real, casos no probados:** el bloque con un broker real, `mqtts://`, usuario y contraseña, y un usuario limitado con las líneas de ACL del manual, que salen de la documentación oficial. Solo se han probado con el simulador.
 - **Panel con la columna lateral (hito 19):** probado con los simuladores a 2000 × 1100, 1470 × 830, 1280, 1000 y 375 px (E2E-13, E2E-37, E2E-38 y E2E-54) y en Safari con el panel real del cliente; falta verlo en su monitor de 27 pulgadas y en la pantalla del portátil por separado, y en Firefox.
 - **Enlaces guardados (hito 20), con el panel real:** probados con los simuladores (E2E-55) y con un grupo de dos enlaces en el panel del cliente; falta verlos en un móvil real, con muchos grupos y enlaces en la columna, y mover un enlace de un grupo a otro.
 - **Impresora real, casos no probados:** con la Brother del cliente (2026-11-21) se han visto «Lista» con los cuatro tóneres y la tapa abierta en rojo. Los motivos reales de la Brother en un atasco, sin papel o con un tóner bajo, y si los marca como `-error`, `-warning` o sin sufijo, solo se han probado con el simulador, a partir de RFC 8011 y PWG 5100.9. Tampoco se han probado IPPS, una cola de CUPS ni impresoras de tinta.
@@ -620,6 +652,9 @@ Los requisitos pendientes se probarán en su hito.
 | RF-120 | E2E-13, E2E-37, E2E-54 |
 | RF-121 | `TestMigrationKeepsAccess`, `TestShowAccessSaved`, `TestLinkGroupsRoundTrip`, `TestSaveLinksValidation`, `TestSaveLinksKeepsRetiredIcon`, `TestSaveLinksAtLimits`, `TestLinksRequireAuth`, `TestDashboardLinkGroups`, `TestConnectionShowAccess`, E2E-55 |
 | RF-122 | `TestOpenVPNIsOptional`, `TestCollectOpenVPN`, `TestOpenVPNDataHidesClients`, `TestOpenVPNAndWireGuardTogether`, `TestOpenVPNWithoutPrivilege`, `TestOpenVPNEmptyAndForeign`, `TestState` (opnsense), E2E-56 |
+| RF-123 | `TestParseURL`, `TestReadReturnsRetained`, `TestReadMissingTopics`, `TestReadTwice`, `TestDialErrors`, `TestOversizedPacket`, `TestClientIDChanges`, `TestCollect` (mosquitto), `TestCollectWithoutStats`, `TestCollectSkipsBadValues`, `TestMosquittoTarget`, `TestState` (mosquitto), E2E-57, E2E-58 |
+| RF-124 | `TestCredentials`, `TestMosquittoErrors`, `TestMosquittoConnectionRules`, E2E-57 |
+| RF-125 | `TestOnlyReads`, `TestMosquittoDataHidesConnection`, `TestMosquittoConnectionRules`, E2E-58 |
 | RF-61 | INS-04, INS-05, INS-06, INS-11, INS-12 |
 | RF-62 | `TestSetupRequiresTokenWhenConfigured`, `TestSetupTokenAttemptsAreLimited`, `TestEmptySetupTokenNeverMatches`, E2E-29, INS-02 |
 | RNF-01 | Por diseño: el modelo de datos no tiene tablas de métricas |

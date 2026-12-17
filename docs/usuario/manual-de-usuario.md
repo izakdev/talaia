@@ -4,7 +4,7 @@ Talaia es un panel para ver de un vistazo el estado de los servicios de tu labor
 
 *[English version](../user/user-manual.md).*
 
-> **Versión de este manual:** `v0.9.0`. El panel tiene una columna lateral con el resumen, accesos a los servicios que elijas y tus propios enlaces a otros sitios, en grupos. Cada bloque lleva el icono de su servicio, que puedes cambiar. Muestran datos AdGuard Home, Proxmox VE, Home Assistant, OPNsense, Portainer, WGDashboard, QNAP, un SAI a través de NUT y una impresora por IPP, comprueban si responden otros equipos de red, y avisan por Telegram, ntfy o un webhook cuando un servicio cambia de estado. Consulta las [limitaciones actuales](#limitaciones-actuales).
+> **Versión de este manual:** `v0.9.0`. El panel tiene una columna lateral con el resumen, accesos a los servicios que elijas y tus propios enlaces a otros sitios, en grupos. Cada bloque lleva el icono de su servicio, que puedes cambiar. Muestran datos AdGuard Home, Proxmox VE, Home Assistant, OPNsense, Portainer, WGDashboard, QNAP, un SAI a través de NUT, una impresora por IPP y un broker Mosquitto, comprueban si responden otros equipos de red, y avisan por Telegram, ntfy o un webhook cuando un servicio cambia de estado. Consulta las [limitaciones actuales](#limitaciones-actuales).
 
 ## Índice
 
@@ -555,6 +555,40 @@ IPP no da el **tambor**, la **cinta de arrastre**, la **caja de tóner residual*
 | Cuadrado rojo: **Detenida** | La impresora se ha detenido por otro motivo |
 | Cuadrado rojo: **Con fallos** | La impresora no responde: apagada, sin red o con IPP desactivado |
 
+### Mosquitto
+
+Talaia lee el estado del broker **Mosquitto** por **MQTT**, el mismo protocolo que usan tus dispositivos. Solo se conecta, lee sus estadísticas y se desconecta: **nunca publica mensajes**, así que no puede accionar nada. El equipo de Talaia debe llegar al puerto **TCP 1883** del broker, o al **8883** si usa TLS.
+
+| Campo | Qué poner |
+|---|---|
+| Dirección del broker MQTT | `mqtt://` y la dirección del broker, por ejemplo `mqtt://mosquitto.local`. Usa `mqtts://` si tiene TLS. Añade `:puerto` si no es el 1883 o el 8883 |
+| Usuario (opcional) | El usuario de MQTT. Déjalo vacío si tu broker no lo pide |
+| Contraseña | La de ese usuario. Solo se puede escribir si hay usuario |
+| Enlace para abrir el servicio | Opcional. Sin él, el nombre del bloque no enlaza a ningún sitio |
+| No verificar el certificado TLS | Solo tiene efecto con `mqtts://` y un certificado autofirmado |
+
+Si el broker pide usuario, crea uno para Talaia con `mosquitto_passwd`. Si ya usas un archivo de permisos (`acl_file`), basta con que pueda leer las estadísticas:
+
+```
+user talaia
+topic read $SYS/#
+```
+
+Si no tienes un archivo de permisos, no lo crees solo para esto: en cuanto existe, los demás usuarios pierden el acceso que no tengan escrito en él. La referencia es la [documentación de Mosquitto](https://mosquitto.org/man/mosquitto-conf-5.html).
+
+Para quitar las credenciales de una conexión, edítala y deja vacío el usuario: la contraseña guardada se borra.
+
+![Bloque de Mosquitto](img/34-panel-mosquitto.png)
+
+El bloque muestra los clientes conectados, los mensajes que recibe por minuto y el tiempo que lleva encendido. En el pie, la versión. Talaia puede contarse a sí misma entre los clientes. No muestra la dirección, el usuario ni qué clientes son. MQTT no da la CPU ni la memoria del equipo: si corre en Proxmox, míralas en su bloque.
+
+**Estado de Mosquitto:**
+
+| Indicador | Significado |
+|---|---|
+| Círculo verde: **En marcha** | El broker acepta la conexión. Si además lees **Sin estadísticas**, funciona, pero no deja leerlas al usuario de Talaia |
+| Cuadrado rojo: **Con fallos** | El broker no responde o rechaza el usuario o la contraseña |
+
 ## Editar y eliminar conexiones
 
 **Editar:** pulsa **Editar** en la conexión. Deja la credencial vacía para conservar la actual. Si cambias la URL, tendrás que volver a escribirla: así evitas enviarla por error a otro servidor.
@@ -759,6 +793,7 @@ Telegram y ntfy.sh necesitan que el equipo de Talaia tenga salida a Internet. Si
 | QNAP no responde a tiempo | Comprueba que SNMP esté activado con la versión SNMP V3, que el protocolo de cifrado coincida y que el firewall deje pasar UDP 161 |
 | Un equipo de disponibilidad sale en ámbar con HTTP 401 o 404 | La página indicada pide contraseña o no existe. Usa la página principal o una dirección `tcp://` con el puerto de su web |
 | La impresora no conecta | Comprueba que IPP esté activado en la impresora y que el firewall deje pasar TCP 631. Con IPPS, el puerto puede ser otro, como el 443 |
+| Mosquitto no conecta | Comprueba que el firewall deje pasar TCP 1883, u 8883 con TLS, desde el equipo de Talaia, y que el broker escuche en la red (`listener 1883` en `mosquitto.conf`) |
 | El SAI no conecta | Comprueba la línea `LISTEN` de `upsd.conf` en el equipo que tiene el SAI y que el firewall deje pasar TCP 3493 |
 | Un aviso dice «el canal rechaza el token o la clave» | Revisa el token del bot de Telegram o el de ntfy. Si lo has revocado en @BotFather, escribe el nuevo |
 | Un aviso dice «el canal ha rechazado el mensaje» | En Telegram, revisa el chat ID y que hayas escrito antes al bot o que el bot siga en el grupo. En ntfy, revisa el tópico y si tu servidor permite publicar en él |
@@ -776,6 +811,7 @@ Telegram y ntfy.sh necesitan que el equipo de Talaia tenga salida a Internet. Si
 - El bloque del SAI muestra un solo SAI, sin tensiones ni consumo, y la conexión con NUT no va cifrada; no viaja ninguna contraseña.
 - La disponibilidad comprueba un equipo por conexión, solo por TCP o HTTP, sin ping, y solo cuenta como respuesta un código HTTP 2xx o 3xx.
 - El bloque de la impresora no muestra el tambor, la cinta, la caja de tóner residual ni el contador de páginas, porque IPP no los da, y con `ipp://` la consulta no va cifrada; no viaja ninguna contraseña.
+- El bloque de Mosquitto no muestra la CPU ni la memoria de su equipo, y con `mqtt://` la contraseña, si la hay, viaja sin cifrar.
 - Las notificaciones avisan de cambios de color, sin recordatorios: un cambio de etiqueta dentro del mismo color no avisa, y todos los canales activos reciben todos los avisos.
 
 El estado de cada punto está en [Estado y cambios](../proyecto/06-estado-y-cambios.md).

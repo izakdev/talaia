@@ -25,6 +25,7 @@ flowchart LR
     NU[Servidor NUT del SAI]
     EQ[Equipos de red, p. ej. switches]
     IM[Impresora]
+    MQ[Broker Mosquitto]
     CH[Telegram, ntfy o webhook]
 
     B -->|HTTP y SSE| A
@@ -43,6 +44,7 @@ flowchart LR
     C -->|protocolo de NUT, solo lectura| NU
     C -->|TCP o HTTP, sin credenciales| EQ
     C -->|IPP, solo consulta| IM
+    C -->|MQTT, sin publicar| MQ
     C -->|cambios de estado| N
     N --> S
     N -->|avisos, sin direcciones ni secretos| CH
@@ -88,6 +90,8 @@ Los motivos detallados están en [Decisiones](05-decisiones.md).
 | `internal/integrations/nut` | Integración con un SAI a través de su servidor NUT (`upsd`), con un cliente propio del protocolo de red de NUT |
 | `internal/integrations/availability` | Disponibilidad de un equipo de red por TCP o HTTP, sin credenciales |
 | `internal/integrations/printer` | Estado y consumibles de una impresora por IPP, con un codificador propio de `Get-Printer-Attributes` |
+| `internal/integrations/mqtt` | Cliente MQTT 3.1.1 propio y solo de lectura, común a las integraciones que leen de un broker; `mqtttest` es el broker simulado de sus pruebas |
+| `internal/integrations/mosquitto` | Estado y estadísticas de un broker Mosquitto |
 | `web` | Frontend; `web/embed.go` lo incluye en el binario y `web/states.go`, los textos de estado |
 | `web/src/i18n/states.json` | Textos de estado de los servicios en español e inglés, compartidos por el panel y los avisos |
 | `web/src/widgets` | Contenido y pie del bloque de cada integración |
@@ -335,6 +339,20 @@ Proxmox filtra `/cluster/resources` según los permisos. Una lista sin nodos se 
 | Enlace | Una dirección `ipp://` no se publica como enlace: se puede poner como enlace propio la de la web de la impresora |
 | Datos públicos | Estado, motivos, si acepta trabajos, consumibles, modelo y firmware. No incluyen el nombre de la impresora, su ubicación, su UUID, su `printer-device-id` (lleva el número de serie), el mensaje de su pantalla ni la dirección |
 
+### Mosquitto (MQTT)
+
+| Aspecto | Detalle |
+|---|---|
+| Protocolo | MQTT 3.1.1 por TCP, con un cliente propio sin dependencias que solo envía `CONNECT`, `SUBSCRIBE` y `DISCONNECT`; ver DEC-62. Sesión limpia, QoS 0 y un identificador aleatorio en cada conexión (`talaia-` y 8 cifras hexadecimales), para que dos conexiones al mismo broker no se expulsen |
+| Dirección | `mqtt://host[:1883]` o `mqtts://host[:8883]`, sin credenciales, ruta, consulta ni fragmento; si no, `invalid_mqtt_url`. «No verificar TLS» solo se guarda en `mqtts://` |
+| Credenciales | Opcionales (`optionalSecret`). Sin usuario se guarda un secreto vacío y no se envía nada. Con usuario, la contraseña es obligatoria al crear, al cambiar la dirección y al añadir el usuario a una conexión que no lo tenía; no se le quitan los espacios. Ver DEC-64 |
+| Lectura | En cada refresco abre una conexión, se suscribe a cuatro tópicos exactos de `$SYS/broker/` (`version`, `uptime`, `clients/connected` y `load/messages/received/1min`), recibe sus valores retenidos y se desconecta; ver DEC-63. Si falta alguno, espera 1 s sin mensajes desde la confirmación |
+| Datos que faltan | Un tópico denegado o que no llega se omite, igual que un valor que no es un número. Si no llega ninguno, `limited` y el aviso `mosquitto_no_stats`; el bloque sigue en verde |
+| Errores | `CONNACK` 4 o 5, `unauthorized`; otro rechazo, un servidor que no habla MQTT o un paquete mal formado, `bad_response` |
+| Límites | 5 s para conectar, 5 s por lectura y 8 MiB por paquete; la versión se recorta a 128 caracteres |
+| Enlace | Una dirección `mqtt(s)://` no se publica como enlace: se puede poner uno propio |
+| Datos públicos | Versión, número de clientes, mensajes por minuto y tiempo encendido. No incluyen la dirección, el usuario ni los clientes |
+
 ## API HTTP
 
 Las respuestas son JSON. Las escrituras exigen `Content-Type: application/json` y rechazan otro origen en la cabecera `Origin`.
@@ -490,10 +508,10 @@ erDiagram
 | Avisos | Solo el nombre de la conexión, su etiqueta de estado y, en el webhook, el tipo y los colores; nunca URL, IP, usuarios ni credenciales. El cliente es el de las integraciones (sin proxy ni redirecciones), con 30 s de espera y lee 64 KiB de respuesta como máximo, que nunca se guardan |
 | Clave de cifrado | `secret.key` con permisos `600`; Talaia no arranca si son más abiertos |
 | Archivos | Al crearlos, directorio de datos `700` y base de datos `600` |
-| Salida a servicios | Sin proxy, sin seguir redirecciones, 10 s de espera por petición y respuestas de 32 MiB como máximo. Por SNMP, 3 s por petición y un reintento. Por NUT, 5 s para conectar y 10 s por consulta. Por disponibilidad, 10 s por prueba. Por IPP, 10 s y 1 MiB |
+| Salida a servicios | Sin proxy, sin seguir redirecciones, 10 s de espera por petición y respuestas de 32 MiB como máximo. Por SNMP, 3 s por petición y un reintento. Por NUT, 5 s para conectar y 10 s por consulta. Por disponibilidad, 10 s por prueba. Por IPP, 10 s y 1 MiB. Por MQTT, 5 s para conectar, 5 s por lectura y 8 MiB por paquete |
 | TLS | Verificación activa por defecto, con excepción explícita por conexión |
 | API pública | Sin usuarios ni credenciales. Incluye el enlace al servicio (la URL de conexión o la dirección propia configurada) y los enlaces guardados, que son direcciones que el administrador eligió mostrar |
-| Enlaces | Solo `http` y `https`, sin credenciales, también en los enlaces guardados; se abren con `noopener` y `noreferrer`. Una dirección `snmp://`, `nut://` o `ipp(s)://`, y la de una conexión de disponibilidad, nunca se publica como enlace |
+| Enlaces | Solo `http` y `https`, sin credenciales, también en los enlaces guardados; se abren con `noopener` y `noreferrer`. Una dirección `snmp://`, `nut://`, `ipp(s)://` o `mqtt(s)://`, y la de una conexión de disponibilidad, nunca se publica como enlace |
 | Navegador | Sin `unsafe-inline`: el editor evita el `<style>` que `react-draggable` insertaría. CSP `default-src 'self'`, `frame-ancestors 'none'`, `nosniff` y `Referrer-Policy: same-origin` |
 | CSRF | Cookie `SameSite=Lax`, comprobación de `Origin` y JSON obligatorio |
 | Tamaño de petición | 64 KiB como máximo; 512 KiB al guardar los enlaces, que van todos juntos (100 URL de hasta 2048 caracteres). Si se supera, `too_large` |
@@ -513,6 +531,7 @@ erDiagram
 - **Avisos fuera de la red:** Telegram y ntfy.sh necesitan salida a Internet y reciben el nombre de cada servicio y su estado. Un servidor ntfy propio o un webhook local lo evitan.
 - **NUT sin cifrar:** Talaia no usa STARTTLS con `upsd`, de modo que el estado del SAI viaja en claro por la red. No viaja ninguna credencial; ver DEC-47.
 - **IPP sin cifrar:** con `ipp://`, el estado y los consumibles de la impresora viajan en claro por la red. Muchas impresoras domésticas, como la Brother del cliente, no ofrecen IPPS; no viaja ninguna credencial; ver DEC-57.
+- **MQTT sin cifrar:** con `mqtt://`, los datos y, si hay usuario, también su contraseña viajan en claro por la red. Para cifrarlos hay que usar `mqtts://`, con TLS en el broker.
 
 ## Despliegue
 

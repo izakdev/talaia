@@ -39,6 +39,7 @@
 | SAI (NUT) | Si tiene red o tira de batería, carga de la batería y autonomía estimada, leídos de un servidor NUT (`upsd`) sin credenciales |
 | Disponibilidad | Si responde cualquier equipo de red, por TCP o HTTP, y su latencia, sin credenciales: para switches sin API ni SNMP |
 | Impresora | Estado, avisos y nivel de cada tóner o tinta con su color por IPP, sin credenciales: cualquier impresora AirPrint, Mopria o IPP Everywhere |
+| Mosquitto | Si el broker MQTT funciona, clientes conectados, mensajes por minuto y tiempo encendido, sin publicar nunca un mensaje |
 
 ## Instalación rápida en Proxmox VE
 
