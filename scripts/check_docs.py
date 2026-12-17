@@ -15,9 +15,14 @@ errors = []
 plan = PLAN.read_text(encoding="utf-8")
 requirements = REQUIREMENTS.read_text(encoding="utf-8")
 
+def real(paths):
+    """Descarta los archivos ._ con metadatos que macOS deja en carpetas de red."""
+    return [path for path in paths if not path.name.startswith("._")]
+
+
 # Cada prueba de Go está en el plan, y el plan no cita pruebas inexistentes.
 go_tests = set()
-for path in [*(ROOT / "internal").rglob("*_test.go"), *(ROOT / "web").glob("*_test.go")]:
+for path in real([*(ROOT / "internal").rglob("*_test.go"), *(ROOT / "web").glob("*_test.go")]):
     go_tests.update(re.findall(r"^func (Test\w+)\(", path.read_text(encoding="utf-8"), re.M))
 planned = set(re.findall(r"`(Test\w+)`", plan))
 errors += [f"Prueba de Go sin documentar: {name}" for name in sorted(go_tests - planned)]
@@ -47,7 +52,7 @@ for req, state in rows:
         errors.append(f"Requisito {state.split(':')[0].lower()} sin trazabilidad: {req}")
 
 # Los enlaces e imágenes relativos existen.
-for path in [*DOCS.rglob("*.md"), ROOT / "README.md", ROOT / "README.es.md", ROOT / "CLAUDE.md"]:
+for path in real([*DOCS.rglob("*.md"), ROOT / "README.md", ROOT / "README.es.md", ROOT / "CLAUDE.md"]):
     for target in re.findall(r"\]\(([^)\s]+)\)", path.read_text(encoding="utf-8")):
         if re.match(r"[a-z]+://", target) or target.startswith("#"):
             continue
@@ -56,7 +61,7 @@ for path in [*DOCS.rglob("*.md"), ROOT / "README.md", ROOT / "README.es.md", ROO
 
 # Las capturas generadas se usan en el manual.
 manual = MANUAL.read_text(encoding="utf-8")
-for image in sorted((DOCS / "usuario/img").glob("*.png")):
+for image in sorted(real((DOCS / "usuario/img").glob("*.png"))):
     if f"img/{image.name}" not in manual:
         errors.append(f"Captura sin usar en el manual: {image.name}")
 
