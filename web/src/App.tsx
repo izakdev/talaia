@@ -443,6 +443,8 @@ function ConnectionDialog({
   const availability = type === "availability";
   // La impresora se lee por IPP sin credenciales; el TLS solo vale para ipps.
   const printer = type === "printer";
+  // Mosquitto puede pedir usuario y contraseña o ninguno de los dos.
+  const mosquitto = type === "mosquitto";
   const noSecret = nut || availability || printer;
   // Los textos de la clave solo existen para los servicios que la piden.
   const secretType = type as Exclude<ConnectionType, "nut" | "availability" | "printer">;
@@ -461,8 +463,11 @@ function ConnectionDialog({
 
   const urlChanged = connection !== null && url.trim().replace(/\/+$/, "") !== connection.base_url;
   const secretRequired = connection === null || urlChanged;
-  const hint = secretRequired
-    ? urlChanged
+  const anonymous = mosquitto && !username.trim();
+  // Al añadir un usuario a una conexión sin credenciales no hay contraseña que conservar.
+  const secretNeeded = mosquitto ? !anonymous && (secretRequired || !connection?.username) : secretRequired;
+  const hint = secretNeeded || anonymous
+    ? urlChanged && !anonymous
       ? t("form.secretUrlChanged")
       : t(`form.secretHint.${secretType}`)
     : t("form.secretKeep");
@@ -524,7 +529,7 @@ function ConnectionDialog({
         </label>
         <IconPicker type={type} value={icon} onChange={setIcon} />
         <label>
-          {t(snmp ? "form.url.qnap" : nut ? "form.url.nut" : availability ? "form.url.availability" : printer ? "form.url.printer" : "form.url")}
+          {t(snmp ? "form.url.qnap" : nut ? "form.url.nut" : availability ? "form.url.availability" : printer ? "form.url.printer" : mosquitto ? "form.url.mosquitto" : "form.url")}
           <input
             type="url"
             value={url}
@@ -536,12 +541,13 @@ function ConnectionDialog({
           {nut && <small>{t("form.urlHint.nut")}</small>}
           {availability && <small>{t("form.urlHint.availability")}</small>}
           {printer && <small>{t("form.urlHint.printer")}</small>}
+          {mosquitto && <small>{t("form.urlHint.mosquitto")}</small>}
         </label>
-        {(type === "adguard" || type === "opnsense" || type === "qnap") && (
+        {(type === "adguard" || type === "opnsense" || type === "qnap" || type === "mosquitto") && (
           <label>
             {t(`form.username.${type}`)}
-            <input value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="off" required />
-            {(type === "opnsense" || type === "qnap") && <small>{t(`form.usernameHint.${type}`)}</small>}
+            <input value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="off" required={!mosquitto} />
+            {(type === "opnsense" || type === "qnap" || type === "mosquitto") && <small>{t(`form.usernameHint.${type}`)}</small>}
           </label>
         )}
         {nut && <small>{t("form.noSecret.nut")}</small>}
@@ -552,10 +558,11 @@ function ConnectionDialog({
             {t(`form.secret.${secretType}`)}
             <input
               type="password"
-              value={secret}
+              value={anonymous ? "" : secret}
+              disabled={anonymous}
               onChange={(e) => setSecret(e.target.value)}
               autoComplete="new-password"
-              required={secretRequired || (snmp && !!privacySecret)}
+              required={secretNeeded || (snmp && !!privacySecret)}
             />
             {hint && <small>{hint}</small>}
           </label>
@@ -662,6 +669,7 @@ function ConnectionDialog({
         )}
         {test.data?.notes?.includes("system_unavailable") && <small>{t("form.note.system_unavailable")}</small>}
         {test.data?.notes?.includes("limited_privileges") && <small>{t("form.note.limited_privileges")}</small>}
+        {test.data?.notes?.includes("mosquitto_no_stats") && <small>{t("form.note.mosquitto_no_stats")}</small>}
         <div className="dialog-actions">
           <button
             type="button"

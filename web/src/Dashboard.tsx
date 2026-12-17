@@ -7,6 +7,7 @@ import { relativeTime, StateLabel, useNow, type AccessItem, type Watched, type W
 import { useI18n, type I18n } from "./i18n";
 import { adguardWidget } from "./widgets/adguard";
 import { availabilityWidget } from "./widgets/availability";
+import { mosquittoWidget } from "./widgets/mosquitto";
 import { nutWidget } from "./widgets/nut";
 import { printerWidget } from "./widgets/printer";
 import { opnsenseWidget } from "./widgets/opnsense";
@@ -25,6 +26,7 @@ const WIDGETS: Partial<Record<ConnectionType, unknown>> = {
   adguard: adguardWidget,
   availability: availabilityWidget,
   homeassistant: homeAssistantWidget,
+  mosquitto: mosquittoWidget,
   nut: nutWidget,
   printer: printerWidget,
   opnsense: opnsenseWidget,

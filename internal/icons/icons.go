@@ -21,6 +21,7 @@ var Defaults = map[string]string{
 	"adguard":       "adguard",
 	"availability":  "talaia-availability",
 	"homeassistant": "homeassistant",
+	"mosquitto":     "eclipsemosquitto",
 	"nut":           "talaia-nut",
 	"opnsense":      "opnsense",
 	"portainer":     "portainer",
