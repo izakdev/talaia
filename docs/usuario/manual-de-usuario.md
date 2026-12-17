@@ -793,7 +793,7 @@ Telegram y ntfy.sh necesitan que el equipo de Talaia tenga salida a Internet. Si
 | QNAP no responde a tiempo | Comprueba que SNMP esté activado con la versión SNMP V3, que el protocolo de cifrado coincida y que el firewall deje pasar UDP 161 |
 | Un equipo de disponibilidad sale en ámbar con HTTP 401 o 404 | La página indicada pide contraseña o no existe. Usa la página principal o una dirección `tcp://` con el puerto de su web |
 | La impresora no conecta | Comprueba que IPP esté activado en la impresora y que el firewall deje pasar TCP 631. Con IPPS, el puerto puede ser otro, como el 443 |
-| Mosquitto no conecta | Comprueba que el firewall deje pasar TCP 1883, u 8883 con TLS, desde el equipo de Talaia, y que el broker escuche en la red (`listener 1883` en `mosquitto.conf`) |
+| Mosquitto no conecta o no responde a tiempo | Comprueba que el puerto sea el de MQTT y no el de una web: con el de una web, el broker parece no responder. Comprueba también que el firewall deje pasar TCP 1883, u 8883 con TLS, desde el equipo de Talaia, y que el broker escuche en la red (`listener 1883` en `mosquitto.conf`) |
 | El SAI no conecta | Comprueba la línea `LISTEN` de `upsd.conf` en el equipo que tiene el SAI y que el firewall deje pasar TCP 3493 |
 | Un aviso dice «el canal rechaza el token o la clave» | Revisa el token del bot de Telegram o el de ntfy. Si lo has revocado en @BotFather, escribe el nuevo |
 | Un aviso dice «el canal ha rechazado el mensaje» | En Telegram, revisa el chat ID y que hayas escrito antes al bot o que el bot siga en el grupo. En ntfy, revisa el tópico y si tu servidor permite publicar en él |

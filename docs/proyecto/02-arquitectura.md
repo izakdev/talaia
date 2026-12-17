@@ -348,7 +348,7 @@ Proxmox filtra `/cluster/resources` según los permisos. Una lista sin nodos se 
 | Credenciales | Opcionales (`optionalSecret`). Sin usuario se guarda un secreto vacío y no se envía nada. Con usuario, la contraseña es obligatoria al crear, al cambiar la dirección y al añadir el usuario a una conexión que no lo tenía; no se le quitan los espacios. Ver DEC-64 |
 | Lectura | En cada refresco abre una conexión, se suscribe a cuatro tópicos exactos de `$SYS/broker/` (`version`, `uptime`, `clients/connected` y `load/messages/received/1min`), recibe sus valores retenidos y se desconecta; ver DEC-63. Si falta alguno, espera 1 s sin mensajes desde la confirmación |
 | Datos que faltan | Un tópico denegado o que no llega se omite, igual que un valor que no es un número. Si no llega ninguno, `limited` y el aviso `mosquitto_no_stats`; el bloque sigue en verde |
-| Errores | `CONNACK` 4 o 5, `unauthorized`; otro rechazo, un servidor que no habla MQTT o un paquete mal formado, `bad_response` |
+| Errores | `CONNACK` 4 o 5, `unauthorized`; otro rechazo, un servidor que responde otra cosa o un paquete mal formado, `bad_response`. Una web no contesta a MQTT, así que un puerto de una web da `timeout` |
 | Límites | 5 s para conectar, 5 s por lectura y 8 MiB por paquete; la versión se recorta a 128 caracteres |
 | Enlace | Una dirección `mqtt(s)://` no se publica como enlace: se puede poner uno propio |
 | Datos públicos | Versión, número de clientes, mensajes por minuto y tiempo encendido. No incluyen la dirección, el usuario ni los clientes |

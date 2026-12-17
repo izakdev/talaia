@@ -5,6 +5,8 @@ import (
 	"context"
 	"io"
 	"net"
+	"net/http"
+	"net/http/httptest"
 	"regexp"
 	"strings"
 	"testing"
@@ -116,6 +118,10 @@ func listen(t *testing.T, handle func(net.Conn)) string {
 }
 
 func TestDialErrors(t *testing.T) {
+	url := func(server *httptest.Server) string {
+		t.Cleanup(server.Close)
+		return "mqtt://" + strings.TrimPrefix(server.URL, "http://")
+	}
 	closed, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
 		t.Fatal(err)
@@ -124,7 +130,9 @@ func TestDialErrors(t *testing.T) {
 	closed.Close()
 	read := func(conn net.Conn) { conn.Read(make([]byte, 1024)) }
 	for name, c := range map[string]struct{ url, code string }{
-		"HTTP": {listen(t, func(conn net.Conn) {
+		// Una web espera el final de la petición, que CONNECT no tiene: no contesta nunca.
+		"HTTP": {url(httptest.NewServer(http.NotFoundHandler())), integrations.CodeTimeout},
+		"responde otra cosa": {listen(t, func(conn net.Conn) {
 			read(conn)
 			io.WriteString(conn, "HTTP/1.1 400 Bad Request\r\nConnection: close\r\n\r\n")
 		}), integrations.CodeBadResponse},

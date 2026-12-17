@@ -289,7 +289,7 @@ Las pruebas E2E comparten un único recorrido: cada escenario parte del estado q
 | `TestReadMissingTopics` | Un tópico que no existe o está denegado falta en el resultado, sin error | RF-123 |
 | `TestReadTwice` | Dos lecturas en la misma conexión no se mezclan | RF-123 |
 | `TestCredentials` | Conecta con usuario y contraseña, sin quitarle los espacios; la contraseña mala o la falta de usuario dan `unauthorized` | RF-124 |
-| `TestDialErrors` | Un servidor HTTP o que cierra da `bad_response`; uno que no contesta, `timeout`; un puerto cerrado, `unreachable` | RF-21, RF-123 |
+| `TestDialErrors` | Una web real no contesta a MQTT y da `timeout`, como un servidor callado; uno que responde otra cosa o cierra da `bad_response`; un puerto cerrado, `unreachable` | RF-21, RF-123 |
 | `TestOversizedPacket` | Un paquete de más de 8 MiB se rechaza sin leerlo | RF-123 |
 | `TestOnlyReads` | Solo envía `CONNECT`, `SUBSCRIBE` y `DISCONNECT` | RF-125, RNF-02 |
 | `TestClientIDChanges` | Cada conexión usa un identificador distinto | RF-123 |
@@ -556,6 +556,7 @@ El workflow también prueba todo cuando no puede calcular la lista: en un push q
 - Mosquitto: páginas `mosquitto(8)`, para los tópicos de `$SYS`, y `mosquitto.conf(5)`, para `allow_anonymous`, los usuarios y las ACL; y la especificación de MQTT 3.1.1 de OASIS, para los paquetes, la longitud y los códigos de `CONNACK` y `SUBACK`.
 
 **Aún sin verificar:**
+- **Doce servicios con Mosquitto en el panel:** E2E-54 mide su disposición sin el bloque de Mosquitto, que E2E-58 borra antes; con él, que quepan sin desplazarse depende de cómo se coloquen.
 - **Mosquitto real, casos no probados:** el bloque con un broker real, `mqtts://`, usuario y contraseña, y un usuario limitado con las líneas de ACL del manual, que salen de la documentación oficial. Solo se han probado con el simulador.
 - **Panel con la columna lateral (hito 19):** probado con los simuladores a 2000 × 1100, 1470 × 830, 1280, 1000 y 375 px (E2E-13, E2E-37, E2E-38 y E2E-54) y en Safari con el panel real del cliente; falta verlo en su monitor de 27 pulgadas y en la pantalla del portátil por separado, y en Firefox.
 - **Enlaces guardados (hito 20), con el panel real:** probados con los simuladores (E2E-55) y con un grupo de dos enlaces en el panel del cliente; falta verlos en un móvil real, con muchos grupos y enlaces en la columna, y mover un enlace de un grupo a otro.

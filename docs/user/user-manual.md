@@ -793,7 +793,7 @@ Telegram and ntfy.sh need the Talaia machine to have Internet access. If it does
 | QNAP doesn't respond in time | Check that SNMP is enabled with version SNMP V3, that the privacy protocol matches and that the firewall lets UDP 161 through |
 | An availability device shows amber with HTTP 401 or 404 | The page you gave asks for a password or doesn't exist. Use the main page or a `tcp://` address with the port of its web interface |
 | The printer doesn't connect | Check that IPP is on in the printer and that the firewall lets TCP 631 through. With IPPS, the port may be another one, such as 443 |
-| Mosquitto doesn't connect | Check that the firewall lets TCP 1883 through, or 8883 with TLS, from the Talaia machine, and that the broker listens on the network (`listener 1883` in `mosquitto.conf`) |
+| Mosquitto doesn't connect or doesn't respond in time | Check that the port is MQTT's and not a web one: with a web port, the broker seems not to respond. Also check that the firewall lets TCP 1883 through, or 8883 with TLS, from the Talaia machine, and that the broker listens on the network (`listener 1883` in `mosquitto.conf`) |
 | The UPS doesn't connect | Check the `LISTEN` line of `upsd.conf` on the machine with the UPS and that the firewall lets TCP 3493 through |
 | An alert says "the channel rejects the token or key" | Check the Telegram bot token or the ntfy token. If you revoked it in @BotFather, enter the new one |
 | An alert says "the channel rejected the message" | In Telegram, check the chat ID and that you wrote to the bot first or that the bot is still in the group. In ntfy, check the topic and whether your server lets you publish to it |
