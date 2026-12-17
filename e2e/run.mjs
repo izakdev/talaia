@@ -15,6 +15,7 @@ import { fakePortainer, PORTAINER_TOKEN } from "./fake-portainer.mjs";
 import { fakeWGDashboard, WGDASHBOARD_KEY } from "./fake-wgdashboard.mjs";
 import { fakeProxmox, TOKEN } from "./fake-proxmox.mjs";
 import { fakeQNAP, QNAP_AUTH, QNAP_PRIV, QNAP_USER } from "./fake-qnap.mjs";
+import { fakeMQTT, MQTT_PASSWORD, MQTT_USER } from "./fake-mqtt.mjs";
 import { fakeNUT, NUT_SERIAL, NUT_UPS } from "./fake-nut.mjs";
 import { AVAILABILITY_PATH, fakeAvailability } from "./fake-availability.mjs";
 import { fakePrinter, PRINTER_LOCATION, PRINTER_NAME, PRINTER_SERIAL } from "./fake-printer.mjs";
@@ -36,6 +37,7 @@ const nut = fakeNUT(13007); // TCP, protocolo de NUT
 const device = fakeAvailability(13008); // HTTP y TCP, sin credenciales
 const printer = fakePrinter(13009); // IPP sobre HTTP, sin credenciales
 const notifier = fakeNotify(13010); // Telegram, ntfy y webhook
+const mqtt = fakeMQTT(13011); // TCP, MQTT 3.1.1
 const dataDir = mkdtempSync(join(tmpdir(), "talaia-e2e-"));
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -212,7 +214,7 @@ const scenarios = [
   ["E2E-04", "Catálogo de servicios: búsqueda y navegación", async () => {
     await page.getByRole("link", { name: "Añadir conexión" }).click();
     await page.getByRole("heading", { name: "Elige un servicio" }).waitFor();
-    assert.equal(await page.locator(".catalog button").count(), 10);
+    assert.equal(await page.locator(".catalog button").count(), 11);
     await shot(page, "04-catalogo");
     const search = page.getByLabel("Buscar servicio");
     await search.fill("maquinas");
@@ -1355,6 +1357,83 @@ const scenarios = [
     await row("Impresora").getByRole("button", { name: "Eliminar" }).click();
     await row("Impresora").waitFor({ state: "detached" });
   }],
+  ["E2E-57", "Alta de Mosquitto, con usuario y contraseña opcionales", async () => {
+    await page.goto(`${BASE}/admin/connections/new`);
+    await page.getByRole("button", { name: /Mosquitto/ }).click();
+    await page.getByLabel("Nombre", { exact: true }).fill("Broker MQTT");
+    const address = page.getByLabel(/^Dirección del broker MQTT/);
+    const username = page.getByLabel(/^Usuario \(opcional\)/);
+    const password = page.locator("dialog input[type=password]");
+    const result = page.locator("dialog p[role=status]");
+    const test = () => page.getByRole("button", { name: "Probar conexión" }).click();
+    await page.locator("dialog input[type=number]").fill("5");
+    await address.fill(mqtt.url.replace("mqtt://", "http://"));
+    // Sin usuario no hay contraseña que escribir.
+    assert.equal(await password.isDisabled(), true);
+    await test();
+    await page.getByRole("alert").getByText("mqtt://host").waitFor();
+    await address.fill(mqtt.url);
+    await test();
+    await result.getByText("Conexión correcta").waitFor();
+    // El broker funciona aunque no deje leer sus estadísticas.
+    mqtt.state.denySys = true;
+    await address.fill(`${mqtt.url}/`);
+    await test();
+    await page.getByText("el broker no deja leer sus estadísticas").waitFor();
+    await result.getByText("Conexión correcta").waitFor();
+    mqtt.state.denySys = false;
+    mqtt.state.auth = true;
+    await username.fill(MQTT_USER);
+    await password.fill("otra-clave");
+    await test();
+    await result.getByText("Credenciales rechazadas").waitFor();
+    await password.fill(MQTT_PASSWORD);
+    await test();
+    await result.getByText("Conexión correcta").waitFor();
+    await page.getByRole("button", { name: "Guardar" }).click();
+    await row("Broker MQTT").getByText("Funciona").waitFor();
+  }],
+  ["E2E-58", "Mosquitto en el panel: cifras, sin estadísticas y caída, sin publicar nunca", async () => {
+    await toDashboard();
+    const block = page.locator(".service", { hasText: "Broker MQTT" });
+    const state = block.locator(".service-state");
+    const tone = (name) => block.evaluate((el, n) => el.classList.contains(`tone-${n}`), name);
+    await state.getByText("En marcha").waitFor();
+    assert.ok(await tone("good"));
+    // Sin enlace propio, el nombre no enlaza a la dirección mqtt://.
+    assert.equal(await block.locator(".service-link").count(), 0);
+    const body = await block.innerText();
+    assert.match(body, /Clientes\s+3/);
+    assert.match(body, /Mensajes por minuto\s+6,2/);
+    assert.match(body, /Encendido\s+6 d 20 h/);
+    assert.match(body, /Mosquitto 2\.1\.4/);
+    await shot(block, "34-panel-mosquitto");
+    const leaks = await publicDashboard();
+    for (const leak of [MQTT_USER, MQTT_PASSWORD, "mqtt://", "127.0.0.1:13011", "talaia-"]) {
+      // Los iconos propios de Talaia también empiezan por talaia-.
+      assert.equal(leaks.replace(/talaia-(nut|printer|availability)/g, "").includes(leak), false, leak);
+    }
+    mqtt.state.denySys = true;
+    await block.getByText("Sin estadísticas").waitFor();
+    assert.ok(await tone("good"));
+    mqtt.state.denySys = false;
+    await block.getByText("6 d 20 h").waitFor();
+    await mqtt.stop();
+    await block.getByText("No se puede conectar con el servicio").waitFor({ timeout: 30000 });
+    assert.ok(await tone("bad"));
+    await mqtt.start();
+    await state.getByText("En marcha").waitFor({ timeout: 30000 });
+    assert.equal(mqtt.state.published, 0, "Talaia solo lee: nunca publica en el broker");
+    await toAdmin();
+    // E2E-54 mide una disposición concreta de doce servicios: esta conexión no entra en ella.
+    const status = await page.evaluate(async () => {
+      const connections = await (await fetch("/api/admin/connections")).json();
+      const { id } = connections.find((c) => c.type === "mosquitto");
+      return (await fetch(`/api/admin/connections/${id}`, { method: "DELETE", headers: { "Content-Type": "application/json" } })).status;
+    });
+    assert.ok(status < 300, `borrado: ${status}`);
+    await page.reload();
+  }],
   ["E2E-43", "Alta de canales de Telegram, ntfy y webhook con mensaje de prueba", async () => {
     await toSettings();
     await notifications.getByText("Todavía no hay canales").waitFor();
@@ -1792,7 +1871,7 @@ const scenarios = [
   }],
   ["E2E-14", "La API pública no expone configuración ni credenciales", async () => {
     const body = await publicDashboard();
-    for (const leak of [USER, PASSWORD, TOKEN, HA_TOKEN, OPN_KEY, OPN_SECRET, "localhost:13002", "192.0.2.11", "192.0.2.50", "cortafuegos.simulado", "proceso-simulado", "pppoe1", PORTAINER_TOKEN, "192.0.2.60", "docker.simulado", "instancia-simulada", WGDASHBOARD_KEY, "clave-privada-simulada", "clave-publica-simulada", "10.66.0", "51666", "wg-simulado", "cliente-ovpn-simulado", "10.88.0", "10.89.0", "203.0.113.30", "aaaa1111-simulada", ".sock", "AES-256", "vpn.simulado", "192.0.2.53", QNAP_USER, QNAP_AUTH, QNAP_PRIV, "snmp://", NUT_UPS, NUT_SERIAL, "nut://", "127.0.0.1:13007", device.host, "tcp://", AVAILABILITY_PATH, "ipp://", printer.host, PRINTER_NAME, PRINTER_LOCATION, PRINTER_SERIAL, "base_url", "link_url", "secret", "privacy_secret", TELEGRAM_TOKEN, NTFY_TOPIC, NTFY_TOKEN, WEBHOOK_PATH, "chat_id", "-1001234"]) {
+    for (const leak of [USER, PASSWORD, TOKEN, HA_TOKEN, OPN_KEY, OPN_SECRET, "localhost:13002", "192.0.2.11", "192.0.2.50", "cortafuegos.simulado", "proceso-simulado", "pppoe1", PORTAINER_TOKEN, "192.0.2.60", "docker.simulado", "instancia-simulada", WGDASHBOARD_KEY, "clave-privada-simulada", "clave-publica-simulada", "10.66.0", "51666", "wg-simulado", "cliente-ovpn-simulado", "10.88.0", "10.89.0", "203.0.113.30", "aaaa1111-simulada", ".sock", "AES-256", "vpn.simulado", "192.0.2.53", QNAP_USER, QNAP_AUTH, QNAP_PRIV, "snmp://", NUT_UPS, NUT_SERIAL, "nut://", "127.0.0.1:13007", device.host, "tcp://", AVAILABILITY_PATH, "ipp://", printer.host, PRINTER_NAME, PRINTER_LOCATION, PRINTER_SERIAL, MQTT_USER, MQTT_PASSWORD, "mqtt://", "127.0.0.1:13011", "base_url", "link_url", "secret", "privacy_secret", TELEGRAM_TOKEN, NTFY_TOPIC, NTFY_TOKEN, WEBHOOK_PATH, "chat_id", "-1001234"]) {
       assert.equal(body.includes(leak), false, leak);
     }
     const headers = (await fetch(BASE)).headers;
@@ -1817,6 +1896,7 @@ try {
   await device.start();
   await printer.start();
   await notifier.start();
+  await mqtt.start();
   await waitForServer();
   for (const [id, title, run] of scenarios) {
     try {
@@ -1842,6 +1922,7 @@ try {
   await device.stop().catch(() => {});
   await printer.stop().catch(() => {});
   await notifier.stop().catch(() => {});
+  await mqtt.stop().catch(() => {});
   rmSync(dataDir, { recursive: true, force: true });
 }
 if (failed) process.exit(1);
