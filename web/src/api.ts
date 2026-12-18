@@ -1,4 +1,4 @@
-export type ConnectionType = "proxmox" | "homeassistant" | "adguard" | "opnsense" | "portainer" | "qnap" | "nut" | "wgdashboard" | "availability" | "printer";
+export type ConnectionType = "proxmox" | "homeassistant" | "adguard" | "opnsense" | "portainer" | "qnap" | "nut" | "wgdashboard" | "availability" | "printer" | "mosquitto";
 
 export interface AppState {
   setup_required: boolean;
@@ -197,6 +197,15 @@ export interface AdGuardData {
   period_length: number;
   top_queried?: DomainCount[];
   top_blocked?: DomainCount[];
+}
+
+export interface MosquittoData {
+  version: string;
+  clients_connected: number | null;
+  messages_per_minute: number | null;
+  uptime_seconds: number | null;
+  // El broker no deja leer sus estadísticas.
+  limited: boolean;
 }
 
 export interface OPNsenseGateway {

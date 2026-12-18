@@ -25,8 +25,21 @@
 | 19 | Panel con torre lateral: resumen con motivo, accesos y bloques más densos | Terminado y verificado en Safari con el panel real del cliente, publicado en `v0.7.0` |
 | 20 | Enlaces guardados en grupos y accesos a elegir en la columna | Terminado y verificado con el panel real del cliente, publicado en `v0.8.0` |
 | 21 | OPNsense: estado de OpenVPN, junto a WireGuard | Terminado y verificado con el OPNsense del cliente, publicado en `v0.9.0` |
+| 22 | Mosquitto por MQTT: estado, clientes, mensajes y tiempo encendido | Terminado y verificado con el Mosquitto del cliente |
 
 ## Historial
+
+### Hito 22 (2026-12-17)
+
+**Añadido:**
+- Integración «Mosquitto», por MQTT (`mqtt://` o `mqtts://`): si el broker funciona, los clientes conectados, los mensajes recibidos por minuto, el tiempo encendido y la versión. Si el broker no deja leer sus estadísticas, el bloque sigue en verde y lo indica.
+- Usuario y contraseña opcionales, por primera vez en una integración (DEC-64).
+- Cliente MQTT propio que solo sabe leer (DEC-62); servirá también para Zigbee2MQTT, en el hito 23.
+
+**Verificado:** con el Mosquitto 2.1.4 del cliente, sin usuario: bloque en verde con sus cifras y su versión, actualizado en vivo, y en rojo con el broker parado, con sus avisos de caída y de vuelta por Telegram y ntfy.
+
+**Corregido:**
+- `make docs-check` ya no falla con los archivos `._` que macOS deja en las carpetas de red.
 
 ### `v0.9.0` (2026-12-13)
 
@@ -410,6 +423,9 @@ Primera versión estable, con los binarios para amd64 y arm64, las sumas de comp
 | Disponibilidad sin código HTTP configurable | Solo 2xx y 3xx cuentan como respuesta; una web que da 401 en la ruta elegida sale en ámbar. Se puede usar otra ruta o TCP; ver DEC-54 | Bajo demanda |
 | Impresora sin tambor, cinta ni páginas | IPP no los da y la impresora del cliente no ofrece SNMPv3; solo se ven sus avisos (tambor casi agotado…). Ver DEC-57 | Si la impresora ofrece SNMPv3 |
 | Impresora sin IPPS | Con `ipp://`, el estado de la impresora viaja en claro por la red, sin credenciales; ver DEC-57 | Depende de la impresora |
+| Mosquitto sin los recursos del equipo | MQTT no da la CPU ni la memoria del contenedor o la máquina donde corre; se ven en el bloque de Proxmox | Por diseño |
+| Una conexión por refresco con el broker | Mosquitto la anota en su registro si tiene activado `connection_messages`, y Talaia puede contarse entre los clientes; ver DEC-63 | Por diseño |
+| MQTT sin cifrar con `mqtt://` | La contraseña del broker, si la hay, viaja en claro por la red; con `mqtts://`, no | Por diseño: depende del broker |
 | Avisos sin recordatorios | Un servicio que sigue en rojo no vuelve a avisar hasta que cambia | Por diseño, a petición del cliente |
 | Avisos solo por cambio de color | Un cambio de etiqueta dentro del mismo color (de un ámbar a otro) no avisa | Bajo demanda |
 | Telegram y ntfy.sh necesitan Internet | Sin salida a Internet, solo funcionan un ntfy propio o un webhook local | Por diseño de esos servicios |

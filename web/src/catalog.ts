@@ -1,4 +1,4 @@
-import { siAdguard, siHomeassistant, siOpnsense, siPortainer, siProxmox, siQnap, siWireguard } from "simple-icons";
+import { siAdguard, siEclipsemosquitto, siHomeassistant, siOpnsense, siPortainer, siProxmox, siQnap, siWireguard } from "simple-icons";
 import type { ConnectionType } from "./api";
 
 export type ConnectionOption = "show_top_domains" | "show_guests" | "show_summary" | "show_wireguard" | "show_openvpn";
@@ -44,6 +44,7 @@ export const CATALOG: CatalogEntry[] = [
   { type: "opnsense", iconSlug: "opnsense", icon: siOpnsense, urlPlaceholder: "https://opnsense.local", hasEntities: false, options: ["show_wireguard", "show_openvpn"], defaultOptions: {} },
   { type: "portainer", iconSlug: "portainer", icon: siPortainer, urlPlaceholder: "https://portainer.local:9443", hasEntities: false, options: [], defaultOptions: {} },
   { type: "qnap", iconSlug: "qnap", icon: siQnap, urlPlaceholder: "snmp://qnap.local", hasEntities: false, options: [], defaultOptions: {} },
+  { type: "mosquitto", iconSlug: "eclipsemosquitto", icon: siEclipsemosquitto, urlPlaceholder: "mqtt://mosquitto.local", hasEntities: false, options: [], defaultOptions: {} },
   { type: "nut", iconSlug: "talaia-nut", icon: nutIcon, urlPlaceholder: "nut://sai.local", hasEntities: false, options: [], defaultOptions: {} },
   { type: "wgdashboard", iconSlug: "wireguard", icon: siWireguard, urlPlaceholder: "http://wgdashboard.local:10086", hasEntities: false, options: [], defaultOptions: {} },
   { type: "printer", iconSlug: "talaia-printer", icon: printerIcon, urlPlaceholder: "ipp://impresora.local", hasEntities: false, options: [], defaultOptions: {} },

@@ -1062,3 +1062,90 @@ func TestAvailabilityConnectionRules(t *testing.T) {
 		}
 	}
 }
+
+// Mosquitto es la primera integración con credenciales opcionales.
+func TestMosquittoConnectionRules(t *testing.T) {
+	c, st := newServer(t)
+	c.want(200, "POST", "/api/setup", creds())
+	const base, moved = "mqtt://192.0.2.40", "mqtt://192.0.2.41:1884"
+	conn := func(url, username string, secret any) map[string]any {
+		m := map[string]any{"name": "Broker", "type": "mosquitto", "base_url": url, "username": username, "interval_seconds": 30}
+		if secret != nil {
+			m["secret"] = secret
+		}
+		return m
+	}
+	create := func(url, username string, secret any) connectionOut {
+		t.Helper()
+		var out connectionOut
+		if err := json.Unmarshal([]byte(c.want(201, "POST", "/api/admin/connections", conn(url, username, secret))), &out); err != nil {
+			t.Fatal(err)
+		}
+		return out
+	}
+	saved := func(id, username, secret string) {
+		t.Helper()
+		current, err := st.GetConnection(t.Context(), id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		got, err := st.ConnectionSecret(t.Context(), id)
+		if err != nil || got != secret || current.Username != username {
+			t.Fatalf("guardado usuario %q y secreto %q, %v", current.Username, got, err)
+		}
+	}
+	rejected := func(method, path string, body map[string]any, code string) {
+		t.Helper()
+		if got := c.want(400, method, path, body); !strings.Contains(got, code) {
+			t.Fatalf("%s %v: %s", method, body, got)
+		}
+	}
+
+	// Alta.
+	for _, url := range []string{"http://192.0.2.40", "mqtt://", base + "/ruta"} {
+		rejected("POST", "/api/admin/connections", conn(url, "", nil), "invalid_mqtt_url")
+	}
+	rejected("POST", "/api/admin/connections", conn(base, "lector", nil), "invalid_secret")
+	saved(create(base, "", nil).ID, "", "")
+	saved(create(base, "", "sobra").ID, "", "")
+	withUser := create(base, "lector", " clave ")
+	saved(withUser.ID, "lector", " clave ")
+
+	// Edición, y la prueba con las mismas reglas.
+	path := "/api/admin/connections/" + withUser.ID
+	test := func(id string, body map[string]any, code string) {
+		t.Helper()
+		body["id"] = id
+		rejected("POST", "/api/admin/connections/test", body, code)
+	}
+	c.want(200, "PUT", path, conn(base, "lector", nil))
+	saved(withUser.ID, "lector", " clave ")
+	rejected("PUT", path, conn(moved, "lector", nil), "secret_required_for_url_change")
+	test(withUser.ID, conn(moved, "lector", nil), "secret_required_for_url_change")
+	c.want(200, "PUT", path, conn(base, "", nil))
+	saved(withUser.ID, "", "")
+	rejected("PUT", path, conn(base, "lector", nil), "invalid_secret")
+	test(withUser.ID, conn(base, "lector", nil), "invalid_secret")
+	c.want(200, "PUT", path, conn(moved, "", nil))
+	saved(withUser.ID, "", "")
+
+	// El TLS solo tiene sentido en mqtts.
+	for url, want := range map[string]bool{base: false, "mqtts://192.0.2.40": true} {
+		m := conn(url, "", nil)
+		m["tls_skip_verify"] = true
+		var out connectionOut
+		if err := json.Unmarshal([]byte(c.want(200, "PUT", path, m)), &out); err != nil {
+			t.Fatal(err)
+		}
+		if out.TLSSkipVerify != want {
+			t.Fatalf("%s: tls_skip_verify = %v", url, out.TLSSkipVerify)
+		}
+	}
+
+	dashboard := c.want(200, "GET", "/api/dashboard", nil)
+	for _, leak := range []string{"mqtt://", "mqtts://", "192.0.2.4", "lector", "clave"} {
+		if strings.Contains(dashboard, leak) {
+			t.Fatalf("el panel muestra %q: %s", leak, dashboard)
+		}
+	}
+}

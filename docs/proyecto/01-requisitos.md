@@ -19,6 +19,7 @@ Talaia es un dashboard autoalojado para ver de un vistazo el estado de los servi
 - **Ampliación:** SAI a través de un servidor NUT (`upsd`), a petición del cliente, en el hito 15.
 - **Ampliación:** avisos por Telegram, ntfy o webhook cuando un servicio cambia de color, en el hito 16. Siguen excluidas las acciones sobre los servicios.
 - **Ampliación:** disponibilidad de cualquier equipo de red por TCP o HTTP, sin credenciales, para los switches sin API ni SNMP del cliente, en el hito 17. Sin ICMP.
+- **Ampliación:** broker MQTT Mosquitto, a petición del cliente, en el hito 22. Zigbee2MQTT irá en el hito 23.
 
 ## Estados
 
@@ -154,6 +155,14 @@ Verificado con un Home Assistant real en local y con la instalación del cliente
 | RF-117 | Muestra el estado de la impresora (lista, imprimiendo, detenida), sus avisos (atasco, sin papel, tapa abierta…), el nivel de cada tóner o tinta con su color, si no acepta trabajos, el modelo y el firmware | 18 | Implementado |
 | RF-118 | Marca en verde «Lista» e «Imprimiendo»; en ámbar un consumible en su nivel bajo o por debajo y los avisos que no impiden imprimir (tóner bajo, poco papel, tambor casi agotado…); y en rojo los errores que impiden imprimir (atasco, tapa abierta, sin papel, sin tóner…), la impresora detenida y la que no responde | 18 | Implementado |
 | RF-119 | Lee la impresora por IPP (`ipp://` o `ipps://`) sin credenciales, solo con la operación de consulta `Get-Printer-Attributes`, y no publica su nombre, su ubicación, su UUID, su número de serie, el mensaje de su pantalla ni su dirección | 18 | Implementado |
+
+### Mosquitto (MQTT)
+
+| ID | Requisito | Hito | Estado |
+|---|---|---|---|
+| RF-123 | Muestra si el broker funciona, los clientes conectados, los mensajes recibidos por minuto, el tiempo encendido y la versión. Si el broker acepta la conexión pero no deja leer sus estadísticas, sigue en verde y lo indica | 22 | Implementado |
+| RF-124 | El usuario y la contraseña son opcionales: sin usuario se conecta sin credenciales, y quitar el usuario borra la contraseña guardada | 22 | Implementado |
+| RF-125 | Solo lee: se conecta, se suscribe y se desconecta, sin código para publicar mensajes, y no publica en el panel la dirección, el usuario ni los nombres de los clientes | 22 | Implementado |
 
 ### Notificaciones
 

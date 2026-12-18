@@ -174,14 +174,15 @@ La CPU y la RAM son las de Home Assistant, no las del equipo completo.
 |---|---|---|
 | Nombre | Todos | Obligatorio, hasta 80 caracteres |
 | Icono | Todos | El de su tipo por defecto. Se cambia con un buscador de los logotipos de `simple-icons`; también «Sin icono» y «Restablecer»; ver [Icono de la conexión](#icono-de-la-conexión) |
-| URL | Todos salvo QNAP, SAI (NUT), Disponibilidad e Impresora | `http` o `https`, sin credenciales, parámetros ni fragmento |
+| URL | Todos salvo QNAP, SAI (NUT), Disponibilidad, Impresora y Mosquitto | `http` o `https`, sin credenciales, parámetros ni fragmento |
 | Dirección SNMP | QNAP | `snmp://host` o `snmp://host:puerto`, sin ruta ni credenciales; puerto 161 por defecto |
 | Dirección del servidor NUT | SAI (NUT) | `nut://host`, `nut://host:puerto` o `nut://host/sai`, sin credenciales; puerto 3493 por defecto. El nombre del SAI solo admite letras, cifras, `.`, `_` y `-` |
 | Dirección del equipo | Disponibilidad | `tcp://host:puerto`, con el puerto obligatorio y sin ruta, o `http(s)://host[:puerto][/ruta]`; sin credenciales, parámetros ni fragmento. Si no, «La dirección debe tener la forma tcp://host:puerto, http://host o https://host.» |
 | Dirección IPP de la impresora | Impresora | `ipp://host[:puerto][/ruta]` o `ipps://…`, sin credenciales, parámetros ni fragmento; puerto 631 y ruta `/ipp/print` por defecto. Si no, «La dirección debe tener la forma ipp://host, ipp://host:puerto/ruta o ipps://host.» |
-| Usuario | AdGuard; QNAP (usuario SNMPv3) | Obligatorio |
+| Dirección del broker MQTT | Mosquitto | `mqtt://host[:puerto]` o `mqtts://host[:puerto]`, sin credenciales, ruta, parámetros ni fragmento; puertos 1883 y 8883 por defecto. Si no, «La dirección debe tener la forma mqtt://host, mqtt://host:puerto o mqtts://host.» |
+| Usuario | AdGuard; QNAP (usuario SNMPv3); Mosquitto | Obligatorio, salvo en Mosquitto |
 | Clave de API | OPNsense | Obligatoria, sin espacios. Admite pegar la línea `key=…` del archivo |
-| Credencial | Todos salvo SAI (NUT), Disponibilidad e Impresora | Obligatoria al crear y al cambiar la URL; en otro caso, vacía conserva la actual. Hasta 4096 bytes |
+| Credencial | Todos salvo SAI (NUT), Disponibilidad e Impresora | Obligatoria al crear y al cambiar la URL; en otro caso, vacía conserva la actual. Hasta 4096 bytes. En Mosquitto solo se puede escribir si hay usuario, y entonces también es obligatoria al añadirlo a una conexión que no lo tenía; quitar el usuario la borra |
 | Clave de cifrado | QNAP | Se escribe a la vez que la de autenticación, con las mismas reglas; las dos con al menos 8 caracteres |
 | Protocolo de cifrado | QNAP | CBC-DES por defecto, o AES |
 | Refresco | Todos | De 5 a 3600 segundos, 30 por defecto |
@@ -190,7 +191,7 @@ La CPU y la RAM son las de Home Assistant, no las del equipo completo.
 | Entidades en el panel | Home Assistant | Ninguna por defecto, hasta 200 |
 | Mostrar resumen | Home Assistant | Activado por defecto |
 | Enlace para abrir el servicio | Todos | Opcional, `http` o `https`, sin credenciales. Vacío, usa la URL de conexión |
-| No verificar TLS | Todos salvo QNAP y SAI (NUT) | Desactivado por defecto. En Disponibilidad solo se guarda con `https://`, y en Impresora, con `ipps://` |
+| No verificar TLS | Todos salvo QNAP y SAI (NUT) | Desactivado por defecto. En Disponibilidad solo se guarda con `https://`, en Impresora, con `ipps://`, y en Mosquitto, con `mqtts://` |
 | Avisar de sus cambios | Todos | Activado por defecto. Desactivado, la conexión sigue en el panel, pero no envía avisos; ver [Notificaciones](#notificaciones) |
 | Mostrar en los accesos de la columna | Todos | Activado por defecto, también en las conexiones que ya existían al actualizar. Desactivado, el servicio sigue en el panel, pero no sale en **Servicios** de la columna ni en la fila del móvil. Sin enlace, no sale aunque esté marcado |
 
@@ -206,8 +207,9 @@ La CPU y la RAM son las de Home Assistant, no las del equipo completo.
 | SAI (NUT) | Ninguna: el formulario no muestra el campo y avisa de que NUT no pide usuario ni contraseña para leer; ver DEC-47 |
 | Disponibilidad | Ninguna: el formulario no muestra el campo y avisa de que solo comprueba que el equipo responde |
 | Impresora | Ninguna: el formulario no muestra el campo y avisa de que IPP responde a la consulta de estado sin credenciales; ver DEC-57 |
+| Mosquitto | Usuario y contraseña del broker, los dos opcionales; ver DEC-64 |
 
-**Probar conexión:** consulta el servicio una vez con los datos del formulario, sin guardar nada. En Home Assistant, avisa si no hay CPU, memoria ni disco disponibles. En OPNsense, avisa si faltan datos por los privilegios del usuario. Si se cambia algún dato de conexión, el resultado anterior desaparece. Al editar, puede usar la credencial guardada si la URL no ha cambiado.
+**Probar conexión:** consulta el servicio una vez con los datos del formulario, sin guardar nada. En Home Assistant, avisa si no hay CPU, memoria ni disco disponibles. En OPNsense, avisa si faltan datos por los privilegios del usuario. En Mosquitto, avisa si el broker no deja leer sus estadísticas. Si se cambia algún dato de conexión, el resultado anterior desaparece. Al editar, puede usar la credencial guardada si la URL no ha cambiado.
 
 ### Icono de la conexión
 
@@ -447,6 +449,15 @@ Si hay varios, la etiqueta es la del primero de la tabla: un SAI con red y la ba
 Si hay varios, la etiqueta es la del primero de la tabla. Un motivo sin sufijo cuenta como error (RFC 8011), pero los que no impiden imprimir siguen en ámbar. No cuentan los motivos `-report` ni el fusor calentándose al salir del reposo.
 
 **Datos de un bloque de Impresora:** una barra por consumible con su color (Negro, Cian, Magenta, Amarillo o su nombre) y su nivel en %, o «Sin dato» si la impresora no lo sabe; la cifra se ve en ámbar en su nivel bajo o por debajo. Debajo, «Avisos» con la etiqueta de cada motivo activo y «No acepta trabajos» si la impresora los rechaza. En el pie, el modelo y la versión del firmware. No se muestran el nombre de la impresora, su ubicación, su número de serie, el mensaje de su pantalla ni la dirección. Sin enlace propio, el nombre del bloque no enlaza, porque la dirección es `ipp://`. El tambor, la cinta de arrastre, la caja de tóner residual y el contador de páginas no se muestran: IPP no los da (DEC-57).
+
+**Estados de un bloque de Mosquitto:**
+
+| Estado | Cuándo | Aspecto |
+|---|---|---|
+| En marcha | El broker acepta la conexión, aunque no deje leer sus estadísticas | Círculo verde |
+| Con fallos | No responde, rechaza el acceso o no habla MQTT | Cuadrado rojo, mensaje de error y último dato atenuado |
+
+**Datos de un bloque de Mosquitto:** clientes conectados, mensajes recibidos por minuto, con un decimal como mucho, y tiempo encendido («52 min», «3 h 5 min» o «6 d 20 h»); la versión, en el pie. El dato que falte no se muestra, y si faltan todos se lee «Sin estadísticas: el broker no deja leerlas.». No se muestran la dirección, el usuario ni los clientes. Sin enlace propio, el nombre del bloque no enlaza.
 
 ## Mensajes de error de los servicios
 

@@ -311,3 +311,18 @@ Cada decisión recoge su motivo y sus consecuencias. Si una decisión cambia, se
 - **Contexto:** el cliente usa también OpenVPN en OPNsense. Su estado está en `/api/openvpn/service/search_sessions`, que necesita el privilegio «Status: OpenVPN»; ese privilegio también permite arrancar, parar y reiniciar instancias y cortar sesiones. A diferencia de WireGuard, OPNsense no da la lista de clientes posibles, solo los conectados.
 - **Decisión:** una casilla propia, «Mostrar el estado de OpenVPN», independiente de la de WireGuard: se puede ver una VPN, las dos o ninguna. Por instancia, nombre, papel, estado, clientes conectados (sin total) y tráfico, con los mismos criterios que WireGuard (DEC-35): sin nombres comunes, usuarios ni direcciones. Una instancia caída da un aviso ámbar, por debajo de un gateway con fallos y de un túnel WireGuard caído.
 - **Consecuencias:** las conexiones existentes no cambian ni reciben avisos de privilegios nuevos. Quien active la opción debe añadir el privilegio, y el manual avisa de su alcance. Talaia solo usa `GET`. Un servidor sin clientes se ve activo con «0 clientes conectados», sin aviso.
+
+## DEC-62: cliente MQTT propio, sin código para publicar
+- **Contexto:** Mosquitto y Zigbee2MQTT se leen por MQTT. En el mismo broker viajan las órdenes a los dispositivos: un mensaje publicado por error podría accionar uno. Talaia solo necesita leer unos pocos mensajes retenidos.
+- **Decisión:** un cliente propio de MQTT 3.1.1, común a las dos integraciones, que solo envía `CONNECT`, `SUBSCRIBE` y `DISCONNECT`. Se descartaron las bibliotecas de MQTT, que traen publicación, reconexión y sesiones que no se usan, como con NUT (DEC-46).
+- **Consecuencias:** no hay dependencias nuevas, y no publicar no depende de una opción ni de un permiso: no existe el código, y una prueba comprueba los paquetes enviados. A cambio, los detalles del protocolo son cosa de Talaia. No admite MQTT 5, WebSocket ni certificados de cliente; un broker actual acepta 3.1.1.
+
+## DEC-63: lectura puntual del broker y un bloque por servicio
+- **Contexto:** MQTT está pensado para quedarse conectado, pero Talaia consulta cada servicio cada cierto tiempo. Mosquitto guarda sus estadísticas como mensajes retenidos, que llegan al suscribirse. Se valoraron una conexión permanente y un solo bloque «MQTT» con la opción de mostrar Zigbee2MQTT.
+- **Decisión:** conectar, leer y desconectar en cada refresco, con un identificador de cliente aleatorio, y una conexión y un bloque por servicio (decisión del cliente), porque fallan por separado.
+- **Consecuencias:** el recolector no cambia, y cada servicio tiene su color y sus avisos. La dirección y las credenciales se escriben en cada conexión, y si cae el broker avisan los dos bloques. Mosquitto anota cada conexión en su registro si tiene activado `connection_messages`, y Talaia puede contarse entre los clientes.
+
+## DEC-64: credenciales opcionales
+- **Contexto:** hasta ahora cada servicio pedía credenciales siempre o nunca. Mosquitto puede funcionar de las dos formas, según cómo esté configurado.
+- **Decisión:** un tercer caso, `optionalSecret`. Sin usuario, la conexión guarda un secreto vacío y no envía credenciales. Con usuario, la contraseña es obligatoria, salvo al editar sin cambiar la dirección una conexión que ya la tenía.
+- **Consecuencias:** quitar el usuario borra su contraseña, y al cambiar la dirección nunca se envía la guardada a otro servidor. Un broker que acepta conexiones anónimas sale en verde sin ningún aviso: protegerlo es cosa de su administrador.

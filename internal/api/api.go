@@ -31,6 +31,7 @@ import (
 	"github.com/izakdev/talaia/internal/integrations/adguard"
 	"github.com/izakdev/talaia/internal/integrations/availability"
 	"github.com/izakdev/talaia/internal/integrations/homeassistant"
+	"github.com/izakdev/talaia/internal/integrations/mosquitto"
 	"github.com/izakdev/talaia/internal/integrations/nut"
 	"github.com/izakdev/talaia/internal/integrations/opnsense"
 	"github.com/izakdev/talaia/internal/integrations/printer"
@@ -422,11 +423,14 @@ var connectionTypes = map[string]struct {
 	hasEntities   bool
 	// noSecret: el servicio se lee sin credenciales (NUT, disponibilidad e impresora).
 	noSecret bool
+	// optionalSecret: el servicio puede pedir usuario y contraseña o ninguno de los dos.
+	optionalSecret bool
 }{
 	"proxmox":       {options: []string{proxmox.OptionShowGuests}},
 	"homeassistant": {hasEntities: true, options: []string{homeassistant.OptionShowSummary}},
 	"adguard":       {needsUsername: true, options: []string{adguard.OptionShowTopDomains}},
 	"availability":  {noSecret: true},
+	"mosquitto":     {optionalSecret: true},
 	"nut":           {noSecret: true},
 	"opnsense":      {needsUsername: true, options: []string{opnsense.OptionShowWireGuard, opnsense.OptionShowOpenVPN}},
 	"portainer":     {},
@@ -531,6 +535,16 @@ func validateConnection(in *connectionIn) string {
 		if !strings.HasPrefix(in.BaseURL, "ipps://") {
 			in.TLSSkipVerify = false
 		}
+	} else if in.Type == "mosquitto" {
+		// MQTT: mqtt://host[:puerto] o mqtts://…; el TLS solo tiene sentido en mqtts.
+		in.BaseURL = strings.TrimRight(strings.TrimSpace(in.BaseURL), "/")
+		address, err := mosquitto.Target(in.BaseURL)
+		if err != nil {
+			return "invalid_mqtt_url"
+		}
+		if !address.TLS {
+			in.TLSSkipVerify = false
+		}
 	} else if in.Type == "nut" {
 		// NUT se consulta por su protocolo: nut://host[:puerto][/sai], sin TLS.
 		in.BaseURL = strings.TrimRight(strings.TrimSpace(in.BaseURL), "/")
@@ -562,7 +576,7 @@ func validateConnection(in *connectionIn) string {
 	if spec.needsUsername && in.Username == "" {
 		return "invalid_username"
 	}
-	if !spec.needsUsername {
+	if !spec.needsUsername && !spec.optionalSecret {
 		in.Username = ""
 	}
 	for key := range in.Options {
@@ -586,7 +600,7 @@ func validateConnection(in *connectionIn) string {
 	if in.IntervalSeconds < 5 || in.IntervalSeconds > 3600 {
 		return "invalid_interval"
 	}
-	if spec.noSecret {
+	if spec.noSecret || (spec.optionalSecret && in.Username == "") {
 		// Sin credenciales: se guarda un secreto vacío y nada viaja al servicio.
 		empty := ""
 		in.Secret, in.PrivacySecret = &empty, nil
@@ -594,7 +608,8 @@ func validateConnection(in *connectionIn) string {
 	}
 	if in.Secret != nil {
 		// Los tokens se suelen pegar con un salto de línea, que no sería válido en una cabecera.
-		if in.Type != "adguard" {
+		// En una contraseña, en cambio, los espacios cuentan.
+		if in.Type != "adguard" && !spec.optionalSecret {
 			trimmed := strings.TrimSpace(*in.Secret)
 			if in.Type == "opnsense" {
 				trimmed = strings.TrimPrefix(trimmed, "secret=")
@@ -654,12 +669,16 @@ func (s *Server) createConnection(w http.ResponseWriter, r *http.Request) {
 	if !decode(w, r, &in) {
 		return
 	}
-	if in.Secret == nil && !connectionTypes[in.Type].noSecret {
+	if spec := connectionTypes[in.Type]; in.Secret == nil && !spec.noSecret && !spec.optionalSecret {
 		writeError(w, http.StatusBadRequest, "invalid_secret")
 		return
 	}
 	if code := s.validate(&in, ""); code != "" {
 		writeError(w, http.StatusBadRequest, code)
+		return
+	}
+	if in.Secret == nil {
+		writeError(w, http.StatusBadRequest, "invalid_secret")
 		return
 	}
 	c, err := s.store.CreateConnection(r.Context(), store.Connection{
@@ -702,6 +721,10 @@ func (s *Server) updateConnection(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "secret_required_for_url_change")
 		return
 	}
+	if missingNewSecret(in, current) {
+		writeError(w, http.StatusBadRequest, "invalid_secret")
+		return
+	}
 	c, err := s.store.UpdateConnection(r.Context(), store.Connection{
 		ID: id, Name: in.Name, BaseURL: in.BaseURL, Username: in.Username,
 		IntervalSeconds: in.IntervalSeconds, TLSSkipVerify: in.TLSSkipVerify, Options: in.Options, Entities: in.Entities, LinkURL: in.LinkURL,
@@ -712,6 +735,12 @@ func (s *Server) updateConnection(w http.ResponseWriter, r *http.Request) {
 	}
 	s.refresh(r, id)
 	writeJSON(w, http.StatusOK, toOut(c))
+}
+
+// missingNewSecret indica si se añade usuario a una conexión que no tenía
+// credenciales sin escribir su contraseña: no hay ninguna guardada que conservar.
+func missingNewSecret(in connectionIn, current store.Connection) bool {
+	return connectionTypes[in.Type].optionalSecret && in.Secret == nil && current.Username == ""
 }
 
 func (s *Server) refresh(r *http.Request, id string) {
@@ -758,6 +787,9 @@ func (s *Server) connectionFromRequest(w http.ResponseWriter, r *http.Request) (
 		return nil, false
 	case in.BaseURL != current.BaseURL:
 		writeError(w, http.StatusBadRequest, "secret_required_for_url_change")
+		return nil, false
+	case missingNewSecret(in.connectionIn, current):
+		writeError(w, http.StatusBadRequest, "invalid_secret")
 		return nil, false
 	default:
 		var err error
