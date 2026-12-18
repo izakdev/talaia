@@ -211,7 +211,7 @@ La CPU y la RAM son las de Home Assistant, no las del equipo completo.
 | Mosquitto | Usuario y contraseña del broker, los dos opcionales; ver DEC-64 |
 | Zigbee2MQTT | Usuario y contraseña del broker, los dos opcionales, como en Mosquitto |
 
-**Probar conexión:** consulta el servicio una vez con los datos del formulario, sin guardar nada. En Home Assistant, avisa si no hay CPU, memoria ni disco disponibles. En OPNsense, avisa si faltan datos por los privilegios del usuario. En Mosquitto, avisa si el broker no deja leer sus estadísticas. En Zigbee2MQTT, avisa si no tiene activada la disponibilidad. Si se cambia algún dato de conexión, el resultado anterior desaparece. Al editar, puede usar la credencial guardada si la URL no ha cambiado.
+**Probar conexión:** consulta el servicio una vez con los datos del formulario, sin guardar nada. En Home Assistant, avisa si no hay CPU, memoria ni disco disponibles. En OPNsense, avisa si faltan datos por los privilegios del usuario. En Mosquitto, avisa si el broker no deja leer sus estadísticas. En Zigbee2MQTT, avisa si no llega la disponibilidad de los dispositivos. Si se cambia algún dato de conexión, el resultado anterior desaparece. Al editar, puede usar la credencial guardada si la URL no ha cambiado.
 
 ### Icono de la conexión
 
@@ -473,7 +473,7 @@ Si hay varios, la etiqueta es la del primero de la tabla. Un motivo sin sufijo c
 | Reinicio pendiente | Zigbee2MQTT pide reiniciarse para aplicar un cambio | Triángulo ámbar |
 | En línea | Nada de lo anterior | Círculo verde |
 
-**Datos de un bloque de Zigbee2MQTT:** «Dispositivos», los que responden sobre los vigilados («3/4»), o solo el total si Zigbee2MQTT no tiene activada la disponibilidad, con la línea «Sin disponibilidad: actívala en Zigbee2MQTT para ver qué dispositivos responden.»; el tiempo encendido y la memoria («120 MB»), si publica su informe de salud; la versión, en el pie. No se muestran nombres, direcciones ni identificadores de los dispositivos o de la red. Sin enlace propio, el nombre del bloque no enlaza.
+**Datos de un bloque de Zigbee2MQTT:** «Dispositivos», los que responden sobre los vigilados («3/4»), o solo el total si Zigbee2MQTT no tiene activada la disponibilidad o el usuario no puede leerla, con la línea «Sin disponibilidad: actívala en Zigbee2MQTT, y que el usuario de Talaia pueda leerla, para ver qué dispositivos responden.»; el tiempo encendido y la memoria («120 MB»), si publica su informe de salud; la versión, en el pie. No se muestran nombres, direcciones ni identificadores de los dispositivos o de la red. Sin enlace propio, el nombre del bloque no enlaza.
 
 ## Mensajes de error de los servicios
 

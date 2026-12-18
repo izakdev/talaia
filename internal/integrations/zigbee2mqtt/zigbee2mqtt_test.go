@@ -240,7 +240,8 @@ func TestCollectPerDeviceAvailability(t *testing.T) {
 	f.availability = map[string]any{"enabled": false}
 	f.options = map[string]map[string]any{ieee(4): {"availability": map[string]any{"timeout": 3}}, ieee(2): {"availability": true}}
 	got, broker := collect(t, f)
-	if got.DevicesTotal != 4 || *got.DevicesOnline != 1 || got.DevicesOffline != 1 {
+	// El total es el de los vigilados: «1/2», no «1/4».
+	if got.DevicesTotal != 2 || *got.DevicesOnline != 1 || got.DevicesOffline != 1 {
 		t.Fatalf("%+v", got)
 	}
 	var read []string
@@ -400,5 +401,40 @@ func TestVersionClipped(t *testing.T) {
 	f.extra = map[string]string{"zigbee2mqtt/bridge/info": string(b)}
 	if got, _ := collect(t, f); len(got.Version) != 128 {
 		t.Fatalf("versión de %d caracteres", len(got.Version))
+	}
+}
+
+// Zigbee2MQTT 1.x publica availability como booleano o como objeto sin enabled.
+func TestCollectLegacyAvailability(t *testing.T) {
+	for _, availability := range []any{true, map[string]any{"active": map[string]any{"timeout": 10}}} {
+		f := standard()
+		f.availability = availability
+		got, _ := collect(t, f)
+		if got.DevicesTotal != 4 || got.DevicesOnline == nil || *got.DevicesOnline != 3 {
+			t.Errorf("%v: %+v", availability, got)
+		}
+	}
+	f := standard()
+	f.availability = false
+	if got, _ := collect(t, f); got.DevicesOnline != nil || got.DevicesTotal != 4 {
+		t.Errorf("false: %+v", got)
+	}
+}
+
+// Si el usuario no puede leer ninguna disponibilidad, no es un verde «0/4».
+func TestCollectAvailabilityUnreadable(t *testing.T) {
+	f := standard()
+	broker := &mqtttest.Broker{Retained: f.retained(), Denied: map[string]bool{}}
+	for _, d := range f.devices {
+		broker.Denied["zigbee2mqtt/"+d.name+"/availability"] = true
+	}
+	c := &client{cfg: integrations.Config{BaseURL: broker.Start(t)}, now: func() time.Time { return now }}
+	data, err := c.Collect(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := data.(Data)
+	if got.DevicesTotal != 4 || got.DevicesOnline != nil || !reflect.DeepEqual(got.Notes(), []string{NoteNoAvailability}) {
+		t.Fatalf("%+v, notas %v", got, got.Notes())
 	}
 }

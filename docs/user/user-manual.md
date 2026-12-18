@@ -609,7 +609,7 @@ availability:
   enabled: true
 ```
 
-Without it, the block only shows the device total. If a device is turned off on purpose, exclude it so it doesn't alert, with `availability: false` in its `devices` entry. The reference is the [Zigbee2MQTT documentation](https://www.zigbee2mqtt.io/guide/configuration/device-availability.html).
+Without it, or if Talaia's user can't read it, the block only shows the device total. If a device is turned off on purpose, exclude it so it doesn't alert, with `availability: false` in its `devices` entry. The reference is the [Zigbee2MQTT documentation](https://www.zigbee2mqtt.io/guide/configuration/device-availability.html).
 
 ![Zigbee2MQTT block](img/35-panel-zigbee2mqtt.png)
 

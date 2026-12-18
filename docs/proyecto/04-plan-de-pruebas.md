@@ -317,7 +317,9 @@ Las pruebas E2E comparten un único recorrido: cada escenario parte del estado q
 | `TestCollectSlashName` | Un nombre con barra se lee y cuenta | RF-127 |
 | `TestCollectSkipsWildcardNames` | Un nombre con `+` o `#` no se usa como suscripción ni cuenta | RF-127 |
 | `TestCollectMissingAvailability` | Un vigilado sin mensaje de disponibilidad no cuenta como caído | RF-127 |
-| `TestCollectPerDeviceAvailability` | Con la disponibilidad general desactivada, solo se leen los dispositivos que la activan por su cuenta | RF-127 |
+| `TestCollectPerDeviceAvailability` | Con la disponibilidad general desactivada, solo se leen y cuentan en el total los dispositivos que la activan por su cuenta | RF-127 |
+| `TestCollectLegacyAvailability` | La disponibilidad general de Zigbee2MQTT 1.x, booleana o como objeto sin `enabled`, se entiende | RF-126 |
+| `TestCollectAvailabilityUnreadable` | Si no llega ninguna disponibilidad, solo el total y la nota, no un «0/N» en verde | RF-126, RF-127 |
 | `TestCollectNoAvailability` | Sin disponibilidad, solo el total, una sola lectura y la nota `z2m_no_availability` | RF-126 |
 | `TestCollectPlainState` | `bridge/state` en texto también vale; un estado desconocido da `bad_response` | RF-126 |
 | `TestCollectStopped` | Con el puente detenido no se lee la disponibilidad | RF-126 |
@@ -688,7 +690,7 @@ Los requisitos pendientes se probarán en su hito.
 | RF-123 | `TestParseURL`, `TestReadReturnsRetained`, `TestReadMissingTopics`, `TestReadTwice`, `TestDialErrors`, `TestOversizedPacket`, `TestClientIDChanges`, `TestCollect` (mosquitto), `TestCollectWithoutStats`, `TestCollectSkipsBadValues`, `TestMosquittoTarget`, `TestState` (mosquitto), E2E-57, E2E-58 |
 | RF-124 | `TestCredentials`, `TestMosquittoErrors`, `TestMosquittoConnectionRules`, E2E-57 |
 | RF-125 | `TestOnlyReads`, `TestMosquittoDataHidesConnection`, `TestMosquittoConnectionRules`, E2E-58 |
-| RF-126 | `TestTarget` (zigbee2mqtt), `TestCollect` (zigbee2mqtt), `TestCollectNoAvailability`, `TestCollectPlainState`, `TestCollectStopped`, `TestCollectStale`, `TestCollectBadHealthValues`, `TestCollectNotFound`, `TestOnlyReads` (zigbee2mqtt), `TestState` (zigbee2mqtt), `TestZigbee2MQTTConnectionRules`, E2E-59, E2E-60 |
+| RF-126 | `TestTarget` (zigbee2mqtt), `TestCollect` (zigbee2mqtt), `TestCollectNoAvailability`, `TestCollectPlainState`, `TestCollectStopped`, `TestCollectStale`, `TestCollectBadHealthValues`, `TestCollectNotFound`, `TestCollectLegacyAvailability`, `TestCollectAvailabilityUnreadable`, `TestOnlyReads` (zigbee2mqtt), `TestState` (zigbee2mqtt), `TestZigbee2MQTTConnectionRules`, E2E-59, E2E-60 |
 | RF-127 | `TestCollect` (zigbee2mqtt), `TestCollectExcluded`, `TestCollectSlashName`, `TestCollectSkipsWildcardNames`, `TestCollectMissingAvailability`, `TestCollectPerDeviceAvailability`, `TestZigbee2MQTTDataHidesNames`, `TestState` (zigbee2mqtt), E2E-60 |
 | RF-61 | INS-04, INS-05, INS-06, INS-11, INS-12 |
 | RF-62 | `TestSetupRequiresTokenWhenConfigured`, `TestSetupTokenAttemptsAreLimited`, `TestEmptySetupTokenNeverMatches`, E2E-29, INS-02 |

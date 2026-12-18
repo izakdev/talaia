@@ -97,10 +97,9 @@ type bridgeInfo struct {
 	PermitJoin      bool `json:"permit_join"`
 	RestartRequired bool `json:"restart_required"`
 	Config          struct {
-		Availability struct {
-			Enabled bool `json:"enabled"`
-		} `json:"availability"`
-		Health struct {
+		// 2.x: {"enabled": …}; 1.x: un booleano o un objeto sin enabled.
+		Availability any `json:"availability"`
+		Health       struct {
 			Interval any `json:"interval"`
 		} `json:"health"`
 		Devices map[string]struct {
@@ -175,11 +174,13 @@ func (c *client) Collect(ctx context.Context) (any, error) {
 			continue
 		}
 		data.DevicesTotal++
-		if watched(options.Availability, info.Config.Availability.Enabled) {
+		if watched(options.Availability, enabled(info.Config.Availability)) {
 			availability = append(availability, base+"/"+d.Name+"/availability")
 		}
 	}
 	if len(availability) > 0 {
+		// Con la disponibilidad activada solo en algunos, el total es el de esos.
+		data.DevicesTotal = len(availability)
 		states, err := session.Read(availability)
 		if err != nil {
 			return nil, err
@@ -193,7 +194,10 @@ func (c *client) Collect(ctx context.Context) (any, error) {
 				data.DevicesOffline++
 			}
 		}
-		data.DevicesOnline = &online
+		// Si no llega ninguna (el usuario no puede leerlas), no es un «0/N» en verde.
+		if len(states) > 0 {
+			data.DevicesOnline = &online
+		}
 	}
 
 	if raw := values[topicHealth]; raw != nil {
@@ -203,6 +207,21 @@ func (c *client) Collect(ctx context.Context) (any, error) {
 		}
 	}
 	return data, nil
+}
+
+// enabled lee la disponibilidad general: {"enabled": …} en 2.x; en 1.x, un
+// booleano o un objeto con plazos, que la activa.
+func enabled(v any) bool {
+	switch v := v.(type) {
+	case bool:
+		return v
+	case map[string]any:
+		if on, ok := v["enabled"].(bool); ok {
+			return on
+		}
+		return true
+	}
+	return false
 }
 
 // watched dice si Zigbee2MQTT sigue la disponibilidad de un dispositivo: su
