@@ -40,6 +40,7 @@
 | Disponibilidad | Si responde cualquier equipo de red, por TCP o HTTP, y su latencia, sin credenciales: para switches sin API ni SNMP |
 | Impresora | Estado, avisos y nivel de cada tóner o tinta con su color por IPP, sin credenciales: cualquier impresora AirPrint, Mopria o IPP Everywhere |
 | Mosquitto | Si el broker MQTT funciona, clientes conectados, mensajes por minuto y tiempo encendido, sin publicar nunca un mensaje |
+| Zigbee2MQTT | Si el puente funciona, cuántos dispositivos Zigbee responden, con aviso y recuento cuando alguno deja de responder, tiempo encendido y memoria |
 
 ## Instalación rápida en Proxmox VE
 

@@ -40,6 +40,7 @@
 | Availability | Whether any network device responds, over TCP or HTTP, and its latency, with no credentials: for switches with no API or SNMP |
 | Printer | Status, alerts and the level of each toner or ink with its colour over IPP, with no credentials: any AirPrint, Mopria or IPP Everywhere printer |
 | Mosquitto | Whether the MQTT broker is up, connected clients, messages per minute and uptime, without ever publishing a message |
+| Zigbee2MQTT | Whether the bridge is up, how many Zigbee devices respond, with an alert and a count when any stops responding, uptime and memory |
 
 ## Quick start on Proxmox VE
 

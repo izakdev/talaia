@@ -26,8 +26,16 @@
 | 20 | Enlaces guardados en grupos y accesos a elegir en la columna | Terminado y verificado con el panel real del cliente, publicado en `v0.8.0` |
 | 21 | OPNsense: estado de OpenVPN, junto a WireGuard | Terminado y verificado con el OPNsense del cliente, publicado en `v0.9.0` |
 | 22 | Mosquitto por MQTT: estado, clientes, mensajes y tiempo encendido | Terminado y verificado con el Mosquitto del cliente, publicado en `v0.10.0` |
+| 23 | Zigbee2MQTT por MQTT: estado del puente y aviso de dispositivos que no responden | Programado; pendiente de verificar con el Zigbee2MQTT del cliente |
 
 ## Historial
+
+### Hito 23 (2026-12-18)
+
+**Añadido:**
+- Integración «Zigbee2MQTT», leída del mismo broker MQTT y con las mismas credenciales opcionales que Mosquitto: si el puente funciona, cuántos dispositivos responden sobre los vigilados, el tiempo encendido, la memoria y la versión. Pasa a ámbar, con el número y sin nombres, cuando algún dispositivo deja de responder, y también con datos antiguos, la red abierta o un reinicio pendiente; en rojo, con el puente detenido (RF-126, RF-127).
+- La dirección admite el topic base de Zigbee2MQTT como ruta: `mqtt://host/mi-base`.
+- Los dispositivos salen de la lista de Zigbee2MQTT y se leen por su nombre exacto, para no contar grupos ni restos de dispositivos eliminados (DEC-65); uno sin mensaje de disponibilidad no cuenta como caído (DEC-66).
 
 ### `v0.10.0` (2026-12-18)
 
@@ -429,6 +437,9 @@ Primera versión estable, con los binarios para amd64 y arm64, las sumas de comp
 | Impresora sin IPPS | Con `ipp://`, el estado de la impresora viaja en claro por la red, sin credenciales; ver DEC-57 | Depende de la impresora |
 | Mosquitto sin los recursos del equipo | MQTT no da la CPU ni la memoria del contenedor o la máquina donde corre; se ven en el bloque de Proxmox | Por diseño |
 | Una conexión por refresco con el broker | Mosquitto la anota en su registro si tiene activado `connection_messages`, y Talaia puede contarse entre los clientes; ver DEC-63 | Por diseño |
+| Zigbee2MQTT tarda en dar un dispositivo por caído | Con sus plazos por defecto, unos 10 minutos para los enchufados y 25 horas para los de pilas; se cambian en Zigbee2MQTT | Por diseño de Zigbee2MQTT |
+| Zigbee2MQTT sin aviso del segundo dispositivo caído | Los avisos van por cambio de color: si ya hay uno sin responder, o el bloque está en ámbar por otro motivo, que caiga otro cambia la cifra pero no avisa de nuevo | Bajo demanda |
+| Zigbee2MQTT sin nombres ni batería | El bloque solo da recuentos: no dice qué dispositivo falla, ni su batería o su señal; se ven en Zigbee2MQTT | Por diseño, a petición del cliente |
 | MQTT sin cifrar con `mqtt://` | La contraseña del broker, si la hay, viaja en claro por la red; con `mqtts://`, no | Por diseño: depende del broker |
 | Avisos sin recordatorios | Un servicio que sigue en rojo no vuelve a avisar hasta que cambia | Por diseño, a petición del cliente |
 | Avisos solo por cambio de color | Un cambio de etiqueta dentro del mismo color (de un ámbar a otro) no avisa | Bajo demanda |
