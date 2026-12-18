@@ -22,6 +22,7 @@ type Broker struct {
 	mu        sync.Mutex
 	packets   []byte
 	clientIDs []string
+	topics    []string
 }
 
 // Start arranca el broker y devuelve su dirección mqtt://.
@@ -56,6 +57,13 @@ func (b *Broker) ClientIDs() []string {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	return append([]string(nil), b.clientIDs...)
+}
+
+// Topics devuelve los tópicos pedidos en las suscripciones, en orden.
+func (b *Broker) Topics() []string {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return append([]string(nil), b.topics...)
 }
 
 func (b *Broker) serve(conn net.Conn) {
@@ -123,6 +131,9 @@ func (b *Broker) subscribe(conn net.Conn, body []byte) {
 	for rest := body[2:]; len(rest) > 0; rest = rest[1:] {
 		var topic string
 		topic, rest = next(rest)
+		b.mu.Lock()
+		b.topics = append(b.topics, topic)
+		b.mu.Unlock()
 		if b.Denied[topic] {
 			ack = append(ack, 0x80)
 			continue
