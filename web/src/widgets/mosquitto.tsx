@@ -1,15 +1,7 @@
 import type { MosquittoData } from "../api";
-import { useI18n, type Translate } from "../i18n";
+import { useI18n } from "../i18n";
+import { formatUptime } from "./uptime";
 import type { Widget } from "./types";
-
-// El tiempo encendido viene en segundos: «52 min», «3 h 5 min» o «6 d 20 h».
-export function formatUptime(seconds: number, t: Translate): string {
-  const minutes = Math.floor(seconds / 60);
-  const hours = Math.floor(minutes / 60);
-  if (hours < 1) return t("uptime.minutes", { m: minutes });
-  if (hours < 24) return t("uptime.hours", { h: hours, m: minutes % 60 });
-  return t("uptime.days", { d: Math.floor(hours / 24), h: hours % 24 });
-}
 
 function Mosquitto({ data }: { data: MosquittoData }) {
   const { t, lang } = useI18n();

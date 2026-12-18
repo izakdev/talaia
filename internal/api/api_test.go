@@ -1149,3 +1149,65 @@ func TestMosquittoConnectionRules(t *testing.T) {
 		}
 	}
 }
+
+// Zigbee2MQTT usa las mismas credenciales opcionales que Mosquitto; aquí basta
+// con confirmar que se aplican y probar su dirección con topic base.
+func TestZigbee2MQTTConnectionRules(t *testing.T) {
+	c, st := newServer(t)
+	c.want(200, "POST", "/api/setup", creds())
+	conn := func(url, username string, secret any) map[string]any {
+		m := map[string]any{"name": "Zigbee", "type": "zigbee2mqtt", "base_url": url, "username": username, "interval_seconds": 30}
+		if secret != nil {
+			m["secret"] = secret
+		}
+		return m
+	}
+	create := func(url, username string, secret any) connectionOut {
+		t.Helper()
+		var out connectionOut
+		if err := json.Unmarshal([]byte(c.want(201, "POST", "/api/admin/connections", conn(url, username, secret))), &out); err != nil {
+			t.Fatal(err)
+		}
+		return out
+	}
+	rejected := func(method, path string, body map[string]any, code string) {
+		t.Helper()
+		if got := c.want(400, method, path, body); !strings.Contains(got, code) {
+			t.Fatalf("%s %v: %s", method, body, got)
+		}
+	}
+
+	for _, url := range []string{"http://192.0.2.40", "mqtt://", "mqtt://192.0.2.40/z+", "mqtt://192.0.2.40/z#", "mqtt://192.0.2.40/$z"} {
+		rejected("POST", "/api/admin/connections", conn(url, "", nil), "invalid_z2m_url")
+	}
+	if got := create("mqtt://192.0.2.40/casa/z2m/", "", nil); got.BaseURL != "mqtt://192.0.2.40/casa/z2m" {
+		t.Fatalf("guardada %q", got.BaseURL)
+	}
+	anonymous := create("mqtt://192.0.2.40", "", nil)
+	if secret, err := st.ConnectionSecret(t.Context(), anonymous.ID); err != nil || secret != "" {
+		t.Fatalf("secreto %q, %v", secret, err)
+	}
+	rejected("POST", "/api/admin/connections", conn("mqtt://192.0.2.40", "lector", nil), "invalid_secret")
+	withUser := create("mqtt://192.0.2.40", "lector", "clave")
+	path := "/api/admin/connections/" + withUser.ID
+	rejected("PUT", path, conn("mqtt://192.0.2.40/otra-base", "lector", nil), "secret_required_for_url_change")
+
+	for url, want := range map[string]bool{"mqtt://192.0.2.40": false, "mqtts://192.0.2.40": true} {
+		m := conn(url, "", nil)
+		m["tls_skip_verify"] = true
+		var out connectionOut
+		if err := json.Unmarshal([]byte(c.want(200, "PUT", path, m)), &out); err != nil {
+			t.Fatal(err)
+		}
+		if out.TLSSkipVerify != want {
+			t.Fatalf("%s: tls_skip_verify = %v", url, out.TLSSkipVerify)
+		}
+	}
+
+	dashboard := c.want(200, "GET", "/api/dashboard", nil)
+	for _, leak := range []string{"mqtt://", "mqtts://", "192.0.2.4", "casa/z2m", "lector", "clave"} {
+		if strings.Contains(dashboard, leak) {
+			t.Fatalf("el panel muestra %q: %s", leak, dashboard)
+		}
+	}
+}

@@ -37,6 +37,7 @@ import (
 	"github.com/izakdev/talaia/internal/integrations/printer"
 	"github.com/izakdev/talaia/internal/integrations/proxmox"
 	"github.com/izakdev/talaia/internal/integrations/qnap"
+	"github.com/izakdev/talaia/internal/integrations/zigbee2mqtt"
 	"github.com/izakdev/talaia/internal/notify"
 	"github.com/izakdev/talaia/internal/store"
 )
@@ -437,6 +438,7 @@ var connectionTypes = map[string]struct {
 	"printer":       {noSecret: true},
 	"qnap":          {needsUsername: true, options: []string{qnap.OptionPrivacyAES}},
 	"wgdashboard":   {},
+	"zigbee2mqtt":   {optionalSecret: true},
 }
 
 // proxmoxToken valida el formato usuario@reino!nombre=valor.
@@ -541,6 +543,16 @@ func validateConnection(in *connectionIn) string {
 		address, err := mosquitto.Target(in.BaseURL)
 		if err != nil {
 			return "invalid_mqtt_url"
+		}
+		if !address.TLS {
+			in.TLSSkipVerify = false
+		}
+	} else if in.Type == "zigbee2mqtt" {
+		// Como Mosquitto, con el topic base de Zigbee2MQTT como ruta opcional.
+		in.BaseURL = strings.TrimRight(strings.TrimSpace(in.BaseURL), "/")
+		address, _, err := zigbee2mqtt.Target(in.BaseURL)
+		if err != nil {
+			return "invalid_z2m_url"
 		}
 		if !address.TLS {
 			in.TLSSkipVerify = false

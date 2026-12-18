@@ -29,6 +29,7 @@ var Defaults = map[string]string{
 	"proxmox":       "proxmox",
 	"qnap":          "qnap",
 	"wgdashboard":   "wireguard",
+	"zigbee2mqtt":   "zigbee2mqtt",
 }
 
 // Set es el índice de iconos disponibles.

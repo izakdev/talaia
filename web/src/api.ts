@@ -1,4 +1,4 @@
-export type ConnectionType = "proxmox" | "homeassistant" | "adguard" | "opnsense" | "portainer" | "qnap" | "nut" | "wgdashboard" | "availability" | "printer" | "mosquitto";
+export type ConnectionType = "proxmox" | "homeassistant" | "adguard" | "opnsense" | "portainer" | "qnap" | "nut" | "wgdashboard" | "availability" | "printer" | "mosquitto" | "zigbee2mqtt";
 
 export interface AppState {
   setup_required: boolean;
@@ -206,6 +206,20 @@ export interface MosquittoData {
   uptime_seconds: number | null;
   // El broker no deja leer sus estadísticas.
   limited: boolean;
+}
+
+export interface Zigbee2MQTTData {
+  version: string;
+  running: boolean;
+  // Dispositivos vigilados; los que responden son null si ninguno tiene la disponibilidad activada.
+  devices_total: number;
+  devices_online: number | null;
+  devices_offline: number;
+  permit_join: boolean;
+  restart_required: boolean;
+  stale: boolean;
+  uptime_seconds: number | null;
+  memory_mb: number | null;
 }
 
 export interface OPNsenseGateway {

@@ -31,6 +31,7 @@ import (
 	"github.com/izakdev/talaia/internal/integrations/proxmox"
 	"github.com/izakdev/talaia/internal/integrations/qnap"
 	"github.com/izakdev/talaia/internal/integrations/wgdashboard"
+	"github.com/izakdev/talaia/internal/integrations/zigbee2mqtt"
 	"github.com/izakdev/talaia/internal/notify"
 	"github.com/izakdev/talaia/internal/secrets"
 	"github.com/izakdev/talaia/internal/store"
@@ -124,7 +125,7 @@ func run(log *slog.Logger) error {
 	}
 	defer st.Close()
 
-	registry := integrations.Registry{"adguard": adguard.New, "availability": availability.New, "homeassistant": homeassistant.New, "opnsense": opnsense.New, "portainer": portainer.New, "printer": printer.New, "mosquitto": mosquitto.New, "nut": nut.New, "proxmox": proxmox.New, "qnap": qnap.New, "wgdashboard": wgdashboard.New}
+	registry := integrations.Registry{"adguard": adguard.New, "availability": availability.New, "homeassistant": homeassistant.New, "opnsense": opnsense.New, "portainer": portainer.New, "printer": printer.New, "mosquitto": mosquitto.New, "nut": nut.New, "proxmox": proxmox.New, "qnap": qnap.New, "wgdashboard": wgdashboard.New, "zigbee2mqtt": zigbee2mqtt.New}
 	manager := collector.New(st, registry, log)
 	manager.SetIcons(icons.Load(web.Dist()))
 	notifier := notify.New(st, manager, log)
