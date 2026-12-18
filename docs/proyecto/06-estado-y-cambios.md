@@ -25,9 +25,13 @@
 | 19 | Panel con torre lateral: resumen con motivo, accesos y bloques más densos | Terminado y verificado en Safari con el panel real del cliente, publicado en `v0.7.0` |
 | 20 | Enlaces guardados en grupos y accesos a elegir en la columna | Terminado y verificado con el panel real del cliente, publicado en `v0.8.0` |
 | 21 | OPNsense: estado de OpenVPN, junto a WireGuard | Terminado y verificado con el OPNsense del cliente, publicado en `v0.9.0` |
-| 22 | Mosquitto por MQTT: estado, clientes, mensajes y tiempo encendido | Terminado y verificado con el Mosquitto del cliente |
+| 22 | Mosquitto por MQTT: estado, clientes, mensajes y tiempo encendido | Terminado y verificado con el Mosquitto del cliente, publicado en `v0.10.0` |
 
 ## Historial
+
+### `v0.10.0` (2026-12-18)
+
+Trae el hito 22: la integración **Mosquitto**, que lee por MQTT si el broker funciona, sus clientes conectados, los mensajes por minuto y el tiempo encendido, sin publicar nunca un mensaje, y el usuario y la contraseña opcionales en sus conexiones. Incluye los binarios para amd64 y arm64, las sumas SHA-256 y el instalador; se actualiza desde `v0.9.0` con `talaia-proxmox.sh update`.
 
 ### Hito 22 (2026-12-17)
 
