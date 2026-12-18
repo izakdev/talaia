@@ -26,7 +26,7 @@
 | 20 | Enlaces guardados en grupos y accesos a elegir en la columna | Terminado y verificado con el panel real del cliente, publicado en `v0.8.0` |
 | 21 | OPNsense: estado de OpenVPN, junto a WireGuard | Terminado y verificado con el OPNsense del cliente, publicado en `v0.9.0` |
 | 22 | Mosquitto por MQTT: estado, clientes, mensajes y tiempo encendido | Terminado y verificado con el Mosquitto del cliente, publicado en `v0.10.0` |
-| 23 | Zigbee2MQTT por MQTT: estado del puente y aviso de dispositivos que no responden | Programado; pendiente de verificar con el Zigbee2MQTT del cliente |
+| 23 | Zigbee2MQTT por MQTT: estado del puente y aviso de dispositivos que no responden | Terminado y verificado con el Zigbee2MQTT del cliente |
 
 ## Historial
 
@@ -36,6 +36,8 @@
 - Integración «Zigbee2MQTT», leída del mismo broker MQTT y con las mismas credenciales opcionales que Mosquitto: si el puente funciona, cuántos dispositivos responden sobre los vigilados, el tiempo encendido, la memoria y la versión. Pasa a ámbar, con el número y sin nombres, cuando algún dispositivo deja de responder, y también con datos antiguos, la red abierta o un reinicio pendiente; en rojo, con el puente detenido (RF-126, RF-127).
 - La dirección admite el topic base de Zigbee2MQTT como ruta: `mqtt://host/mi-base`.
 - Los dispositivos salen de la lista de Zigbee2MQTT y se leen por su nombre exacto, para no contar grupos ni restos de dispositivos eliminados (DEC-65); uno sin mensaje de disponibilidad no cuenta como caído (DEC-66).
+
+**Verificado:** con el Zigbee2MQTT 2.6.0 del cliente, sin usuario: bloque en verde con 5/5, un dispositivo desconectado en ámbar «1 sin responder» con su aviso y su vuelta a verde por Telegram y ntfy, y un dispositivo excluido con `availability: false` que deja de contar.
 
 ### `v0.10.0` (2026-12-18)
 
