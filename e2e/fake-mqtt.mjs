@@ -33,6 +33,41 @@ const cut = (buffer) => {
   return null;
 };
 
+// Nombres e IEEE inventados de un Zigbee2MQTT 2.6.0; ninguno debe salir en la API pública.
+export const Z2M_NAMES = ["sensor-simulado-uno", "enchufe-simulado-dos", "luz/cocina-simulada", "sensor-simulado-cuatro"];
+export const Z2M_IEEE = "0x00124b00000000";
+
+// Mensajes retenidos de un Zigbee2MQTT con cuatro dispositivos (uno con barra
+// en el nombre), un grupo y restos de uno eliminado, que no deben contar.
+export function z2mRetained({ offline = 0, permitJoin = false, stopped = false } = {}) {
+  const base = "zigbee2mqtt";
+  const id = (n) => `${Z2M_IEEE}${String(n).padStart(2, "0")}`;
+  const devices = [{ ieee_address: id(0), friendly_name: "Coordinator", type: "Coordinator", disabled: false }];
+  const out = {};
+  Z2M_NAMES.forEach((name, i) => {
+    devices.push({ ieee_address: id(i + 1), friendly_name: name, type: i % 2 ? "Router" : "EndDevice", disabled: false, network_address: 4000 + i });
+    out[`${base}/${name}/availability`] = JSON.stringify({ state: i < offline ? "offline" : "online" });
+  });
+  out[`${base}/bridge/state`] = JSON.stringify({ state: stopped ? "offline" : "online" });
+  out[`${base}/bridge/info`] = JSON.stringify({
+    version: "2.6.0",
+    permit_join: permitJoin,
+    restart_required: false,
+    network: { pan_id: 6754, channel: 11 },
+    config: {
+      availability: { enabled: true },
+      health: { interval: 10 },
+      mqtt: { server: "mqtt://192.0.2.7" },
+      devices: Object.fromEntries(devices.map((d) => [d.ieee_address, { friendly_name: d.friendly_name }])),
+    },
+  });
+  out[`${base}/bridge/devices`] = JSON.stringify(devices);
+  out[`${base}/bridge/health`] = JSON.stringify({ response_time: Date.now(), process: { uptime_sec: 7380, memory_used_mb: 120.4 } });
+  out[`${base}/grupo-simulado/availability`] = JSON.stringify({ state: "offline" });
+  out[`${base}/eliminado-simulado/availability`] = JSON.stringify({ state: "offline" });
+  return out;
+}
+
 export function fakeMQTT(port) {
   // auth exige usuario y contraseña; denySys rechaza las suscripciones a $SYS.
   const state = {
