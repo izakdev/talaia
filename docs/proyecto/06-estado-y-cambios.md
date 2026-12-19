@@ -26,9 +26,13 @@
 | 20 | Enlaces guardados en grupos y accesos a elegir en la columna | Terminado y verificado con el panel real del cliente, publicado en `v0.8.0` |
 | 21 | OPNsense: estado de OpenVPN, junto a WireGuard | Terminado y verificado con el OPNsense del cliente, publicado en `v0.9.0` |
 | 22 | Mosquitto por MQTT: estado, clientes, mensajes y tiempo encendido | Terminado y verificado con el Mosquitto del cliente, publicado en `v0.10.0` |
-| 23 | Zigbee2MQTT por MQTT: estado del puente y aviso de dispositivos que no responden | Terminado y verificado con el Zigbee2MQTT del cliente |
+| 23 | Zigbee2MQTT por MQTT: estado del puente y aviso de dispositivos que no responden | Terminado y verificado con el Zigbee2MQTT del cliente, publicado en `v0.11.0` |
 
 ## Historial
+
+### `v0.11.0` (2026-12-19)
+
+Trae el hito 23: la integración **Zigbee2MQTT**, leída del mismo broker MQTT, que muestra si el puente funciona y cuántos dispositivos responden, y avisa con un recuento, sin nombres, cuando alguno deja de responder. Incluye los binarios para amd64 y arm64, las sumas SHA-256 y el instalador; se actualiza desde `v0.10.0` con `talaia-proxmox.sh update`.
 
 ### Hito 23 (2026-12-18)
 
