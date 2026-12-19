@@ -15,7 +15,7 @@ import { fakePortainer, PORTAINER_TOKEN } from "./fake-portainer.mjs";
 import { fakeWGDashboard, WGDASHBOARD_KEY } from "./fake-wgdashboard.mjs";
 import { fakeProxmox, TOKEN } from "./fake-proxmox.mjs";
 import { fakeQNAP, QNAP_AUTH, QNAP_PRIV, QNAP_USER } from "./fake-qnap.mjs";
-import { fakeMQTT, MQTT_PASSWORD, MQTT_USER } from "./fake-mqtt.mjs";
+import { fakeMQTT, MQTT_PASSWORD, MQTT_USER, Z2M_IEEE, Z2M_NAMES, z2mRetained } from "./fake-mqtt.mjs";
 import { fakeNUT, NUT_SERIAL, NUT_UPS } from "./fake-nut.mjs";
 import { AVAILABILITY_PATH, fakeAvailability } from "./fake-availability.mjs";
 import { fakePrinter, PRINTER_LOCATION, PRINTER_NAME, PRINTER_SERIAL } from "./fake-printer.mjs";
@@ -214,7 +214,7 @@ const scenarios = [
   ["E2E-04", "Catálogo de servicios: búsqueda y navegación", async () => {
     await page.getByRole("link", { name: "Añadir conexión" }).click();
     await page.getByRole("heading", { name: "Elige un servicio" }).waitFor();
-    assert.equal(await page.locator(".catalog button").count(), 11);
+    assert.equal(await page.locator(".catalog button").count(), 12);
     await shot(page, "04-catalogo");
     const search = page.getByLabel("Buscar servicio");
     await search.fill("maquinas");
@@ -1434,6 +1434,71 @@ const scenarios = [
     assert.ok(status < 300, `borrado: ${status}`);
     await page.reload();
   }],
+  ["E2E-59", "Alta de Zigbee2MQTT, con su topic base", async () => {
+    mqtt.state.auth = false;
+    Object.assign(mqtt.state.retained, z2mRetained());
+    await page.goto(`${BASE}/admin/connections/new`);
+    await page.getByRole("button", { name: /Zigbee2MQTT/ }).click();
+    await page.getByLabel("Nombre", { exact: true }).fill("Red Zigbee");
+    const address = page.getByLabel(/^Dirección del broker MQTT/);
+    const result = page.locator("dialog p[role=status]");
+    const test = () => page.getByRole("button", { name: "Probar conexión" }).click();
+    await page.locator("dialog input[type=number]").fill("5");
+    assert.equal(await page.locator("dialog input[type=password]").isDisabled(), true);
+    await address.fill(`${mqtt.url}/z+`);
+    await test();
+    await page.getByRole("alert").getByText("topic-base").waitFor();
+    // Un topic base en el que no publica Zigbee2MQTT.
+    await address.fill(`${mqtt.url}/otra-base`);
+    await test();
+    await result.getByText("No se encuentra Zigbee2MQTT en el broker").waitFor();
+    await address.fill(mqtt.url);
+    await test();
+    await result.getByText("Conexión correcta").waitFor();
+    await page.getByRole("button", { name: "Guardar" }).click();
+    await row("Red Zigbee").getByText("Funciona").waitFor();
+  }],
+  ["E2E-60", "Zigbee2MQTT en el panel: dispositivos, avisos y parada, sin nombres ni publicar", async () => {
+    await toDashboard();
+    const block = page.locator(".service", { hasText: "Red Zigbee" });
+    const state = block.locator(".service-state");
+    const tone = (name) => block.evaluate((el, n) => el.classList.contains(`tone-${n}`), name);
+    await state.getByText("En línea").waitFor();
+    assert.ok(await tone("good"));
+    const body = await block.innerText();
+    // El grupo y el dispositivo eliminado, con availability retenido, no cuentan.
+    assert.match(body, /Dispositivos\s+4\/4/);
+    assert.match(body, /Encendido\s+2 h 3 min/);
+    assert.match(body, /Memoria\s+120 MB/);
+    assert.match(body, /Zigbee2MQTT 2\.6\.0/);
+    await shot(block, "35-panel-zigbee2mqtt");
+    const leaks = await publicDashboard();
+    for (const leak of [...Z2M_NAMES, Z2M_IEEE, "grupo-simulado", "eliminado-simulado", "192.0.2.7", "mqtt://", "127.0.0.1:13011"]) {
+      assert.equal(leaks.includes(leak), false, leak);
+    }
+    Object.assign(mqtt.state.retained, z2mRetained({ offline: 2 }));
+    await state.getByText("2 sin responder").waitFor({ timeout: 30000 });
+    assert.ok(await tone("warn"));
+    await block.getByText("2/4").waitFor();
+    Object.assign(mqtt.state.retained, z2mRetained({ permitJoin: true }));
+    await state.getByText("Red abierta").waitFor({ timeout: 30000 });
+    assert.ok(await tone("warn"));
+    Object.assign(mqtt.state.retained, z2mRetained({ stopped: true }));
+    await state.getByText("Detenido").waitFor({ timeout: 30000 });
+    assert.ok(await tone("bad"));
+    Object.assign(mqtt.state.retained, z2mRetained());
+    await state.getByText("En línea").waitFor({ timeout: 30000 });
+    assert.equal(mqtt.state.published, 0, "Talaia solo lee: nunca publica en el broker");
+    await toAdmin();
+    // Como E2E-58: esta conexión no entra en la disposición que mide E2E-54.
+    const status = await page.evaluate(async () => {
+      const connections = await (await fetch("/api/admin/connections")).json();
+      const { id } = connections.find((c) => c.type === "zigbee2mqtt");
+      return (await fetch(`/api/admin/connections/${id}`, { method: "DELETE", headers: { "Content-Type": "application/json" } })).status;
+    });
+    assert.ok(status < 300, `borrado: ${status}`);
+    await page.reload();
+  }],
   ["E2E-43", "Alta de canales de Telegram, ntfy y webhook con mensaje de prueba", async () => {
     await toSettings();
     await notifications.getByText("Todavía no hay canales").waitFor();
@@ -1871,7 +1936,7 @@ const scenarios = [
   }],
   ["E2E-14", "La API pública no expone configuración ni credenciales", async () => {
     const body = await publicDashboard();
-    for (const leak of [USER, PASSWORD, TOKEN, HA_TOKEN, OPN_KEY, OPN_SECRET, "localhost:13002", "192.0.2.11", "192.0.2.50", "cortafuegos.simulado", "proceso-simulado", "pppoe1", PORTAINER_TOKEN, "192.0.2.60", "docker.simulado", "instancia-simulada", WGDASHBOARD_KEY, "clave-privada-simulada", "clave-publica-simulada", "10.66.0", "51666", "wg-simulado", "cliente-ovpn-simulado", "10.88.0", "10.89.0", "203.0.113.30", "aaaa1111-simulada", ".sock", "AES-256", "vpn.simulado", "192.0.2.53", QNAP_USER, QNAP_AUTH, QNAP_PRIV, "snmp://", NUT_UPS, NUT_SERIAL, "nut://", "127.0.0.1:13007", device.host, "tcp://", AVAILABILITY_PATH, "ipp://", printer.host, PRINTER_NAME, PRINTER_LOCATION, PRINTER_SERIAL, MQTT_USER, MQTT_PASSWORD, "mqtt://", "127.0.0.1:13011", "base_url", "link_url", "secret", "privacy_secret", TELEGRAM_TOKEN, NTFY_TOPIC, NTFY_TOKEN, WEBHOOK_PATH, "chat_id", "-1001234"]) {
+    for (const leak of [USER, PASSWORD, TOKEN, HA_TOKEN, OPN_KEY, OPN_SECRET, "localhost:13002", "192.0.2.11", "192.0.2.50", "cortafuegos.simulado", "proceso-simulado", "pppoe1", PORTAINER_TOKEN, "192.0.2.60", "docker.simulado", "instancia-simulada", WGDASHBOARD_KEY, "clave-privada-simulada", "clave-publica-simulada", "10.66.0", "51666", "wg-simulado", "cliente-ovpn-simulado", "10.88.0", "10.89.0", "203.0.113.30", "aaaa1111-simulada", ".sock", "AES-256", "vpn.simulado", "192.0.2.53", QNAP_USER, QNAP_AUTH, QNAP_PRIV, "snmp://", NUT_UPS, NUT_SERIAL, "nut://", "127.0.0.1:13007", device.host, "tcp://", AVAILABILITY_PATH, "ipp://", printer.host, PRINTER_NAME, PRINTER_LOCATION, PRINTER_SERIAL, MQTT_USER, MQTT_PASSWORD, "mqtt://", "127.0.0.1:13011", ...Z2M_NAMES, Z2M_IEEE, "grupo-simulado", "eliminado-simulado", "base_url", "link_url", "secret", "privacy_secret", TELEGRAM_TOKEN, NTFY_TOPIC, NTFY_TOKEN, WEBHOOK_PATH, "chat_id", "-1001234"]) {
       assert.equal(body.includes(leak), false, leak);
     }
     const headers = (await fetch(BASE)).headers;

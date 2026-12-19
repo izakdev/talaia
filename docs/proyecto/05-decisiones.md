@@ -326,3 +326,13 @@ Cada decisión recoge su motivo y sus consecuencias. Si una decisión cambia, se
 - **Contexto:** hasta ahora cada servicio pedía credenciales siempre o nunca. Mosquitto puede funcionar de las dos formas, según cómo esté configurado.
 - **Decisión:** un tercer caso, `optionalSecret`. Sin usuario, la conexión guarda un secreto vacío y no envía credenciales. Con usuario, la contraseña es obligatoria, salvo al editar sin cambiar la dirección una conexión que ya la tenía.
 - **Consecuencias:** quitar el usuario borra su contraseña, y al cambiar la dirección nunca se envía la guardada a otro servidor. Un broker que acepta conexiones anónimas sale en verde sin ningún aviso: protegerlo es cosa de su administrador.
+
+## DEC-65: dispositivos de Zigbee2MQTT por su lista y por nombre exacto
+- **Contexto:** Zigbee2MQTT publica la disponibilidad de cada dispositivo en `<nombre>/availability`, retenida. Con un comodín llegarían también los grupos y los mensajes que quedan de dispositivos eliminados, y un nombre con barra ocupa varios niveles. La configuración de `bridge/info` tampoco sirve como lista: en la instalación del cliente, `config.devices` tenía más entradas que dispositivos reales.
+- **Decisión:** la lista sale de `bridge/devices`, sin el coordinador, los desactivados ni los excluidos con `availability: false`. En la misma conexión, Talaia se suscribe a la disponibilidad de cada uno por su nombre exacto. Los nombres solo se usan para suscribirse.
+- **Consecuencias:** solo cuentan los dispositivos que existen, y los nombres con barra funcionan. Se piden tantos tópicos como dispositivos, que en una red doméstica son pocos y llegan retenidos al instante (0,04 s con los del cliente).
+
+## DEC-66: qué no cuenta como dispositivo caído
+- **Contexto:** el aviso de un dispositivo que no responde debe ser cierto. Un dispositivo puede no tener aún mensaje de disponibilidad, y un nombre con `+` o `#` sería un comodín: el broker cortaría la conexión entera al suscribirse.
+- **Decisión:** solo cuenta como caído el que publica `offline`. Uno sin mensaje no cuenta como caído ni como en línea, aunque sí en el total, y uno con `+` o `#` en el nombre no se vigila.
+- **Consecuencias:** no hay ámbar por dispositivos sin datos; a cambio, el recuento puede mostrar «3/4» sin aviso mientras uno no haya publicado su estado. Zigbee2MQTT no admite esos caracteres en los nombres, así que la exclusión solo protege la lectura.

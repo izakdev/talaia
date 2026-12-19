@@ -174,15 +174,16 @@ La CPU y la RAM son las de Home Assistant, no las del equipo completo.
 |---|---|---|
 | Nombre | Todos | Obligatorio, hasta 80 caracteres |
 | Icono | Todos | El de su tipo por defecto. Se cambia con un buscador de los logotipos de `simple-icons`; también «Sin icono» y «Restablecer»; ver [Icono de la conexión](#icono-de-la-conexión) |
-| URL | Todos salvo QNAP, SAI (NUT), Disponibilidad, Impresora y Mosquitto | `http` o `https`, sin credenciales, parámetros ni fragmento |
+| URL | Todos salvo QNAP, SAI (NUT), Disponibilidad, Impresora, Mosquitto y Zigbee2MQTT | `http` o `https`, sin credenciales, parámetros ni fragmento |
 | Dirección SNMP | QNAP | `snmp://host` o `snmp://host:puerto`, sin ruta ni credenciales; puerto 161 por defecto |
 | Dirección del servidor NUT | SAI (NUT) | `nut://host`, `nut://host:puerto` o `nut://host/sai`, sin credenciales; puerto 3493 por defecto. El nombre del SAI solo admite letras, cifras, `.`, `_` y `-` |
 | Dirección del equipo | Disponibilidad | `tcp://host:puerto`, con el puerto obligatorio y sin ruta, o `http(s)://host[:puerto][/ruta]`; sin credenciales, parámetros ni fragmento. Si no, «La dirección debe tener la forma tcp://host:puerto, http://host o https://host.» |
 | Dirección IPP de la impresora | Impresora | `ipp://host[:puerto][/ruta]` o `ipps://…`, sin credenciales, parámetros ni fragmento; puerto 631 y ruta `/ipp/print` por defecto. Si no, «La dirección debe tener la forma ipp://host, ipp://host:puerto/ruta o ipps://host.» |
 | Dirección del broker MQTT | Mosquitto | `mqtt://host[:puerto]` o `mqtts://host[:puerto]`, sin credenciales, ruta, parámetros ni fragmento; puertos 1883 y 8883 por defecto. Si no, «La dirección debe tener la forma mqtt://host, mqtt://host:puerto o mqtts://host.» |
-| Usuario | AdGuard; QNAP (usuario SNMPv3); Mosquitto | Obligatorio, salvo en Mosquitto |
+| Dirección del broker MQTT | Zigbee2MQTT | Como en Mosquitto, con el topic base de Zigbee2MQTT como ruta opcional: `mqtt://host[:puerto][/topic-base]`; sin ruta, `zigbee2mqtt`. El topic base no admite `+`, `#`, espacios, niveles vacíos ni empezar por `$`. Si no, «La dirección debe tener la forma mqtt://host[:puerto][/topic-base]. El topic base no admite +, # ni empezar por $.» |
+| Usuario | AdGuard; QNAP (usuario SNMPv3); Mosquitto; Zigbee2MQTT | Obligatorio, salvo en Mosquitto y Zigbee2MQTT |
 | Clave de API | OPNsense | Obligatoria, sin espacios. Admite pegar la línea `key=…` del archivo |
-| Credencial | Todos salvo SAI (NUT), Disponibilidad e Impresora | Obligatoria al crear y al cambiar la URL; en otro caso, vacía conserva la actual. Hasta 4096 bytes. En Mosquitto solo se puede escribir si hay usuario, y entonces también es obligatoria al añadirlo a una conexión que no lo tenía; quitar el usuario la borra |
+| Credencial | Todos salvo SAI (NUT), Disponibilidad e Impresora | Obligatoria al crear y al cambiar la URL; en otro caso, vacía conserva la actual. Hasta 4096 bytes. En Mosquitto y Zigbee2MQTT solo se puede escribir si hay usuario, y entonces también es obligatoria al añadirlo a una conexión que no lo tenía; quitar el usuario la borra |
 | Clave de cifrado | QNAP | Se escribe a la vez que la de autenticación, con las mismas reglas; las dos con al menos 8 caracteres |
 | Protocolo de cifrado | QNAP | CBC-DES por defecto, o AES |
 | Refresco | Todos | De 5 a 3600 segundos, 30 por defecto |
@@ -208,8 +209,9 @@ La CPU y la RAM son las de Home Assistant, no las del equipo completo.
 | Disponibilidad | Ninguna: el formulario no muestra el campo y avisa de que solo comprueba que el equipo responde |
 | Impresora | Ninguna: el formulario no muestra el campo y avisa de que IPP responde a la consulta de estado sin credenciales; ver DEC-57 |
 | Mosquitto | Usuario y contraseña del broker, los dos opcionales; ver DEC-64 |
+| Zigbee2MQTT | Usuario y contraseña del broker, los dos opcionales, como en Mosquitto |
 
-**Probar conexión:** consulta el servicio una vez con los datos del formulario, sin guardar nada. En Home Assistant, avisa si no hay CPU, memoria ni disco disponibles. En OPNsense, avisa si faltan datos por los privilegios del usuario. En Mosquitto, avisa si el broker no deja leer sus estadísticas. Si se cambia algún dato de conexión, el resultado anterior desaparece. Al editar, puede usar la credencial guardada si la URL no ha cambiado.
+**Probar conexión:** consulta el servicio una vez con los datos del formulario, sin guardar nada. En Home Assistant, avisa si no hay CPU, memoria ni disco disponibles. En OPNsense, avisa si faltan datos por los privilegios del usuario. En Mosquitto, avisa si el broker no deja leer sus estadísticas. En Zigbee2MQTT, avisa si no llega la disponibilidad de los dispositivos. Si se cambia algún dato de conexión, el resultado anterior desaparece. Al editar, puede usar la credencial guardada si la URL no ha cambiado.
 
 ### Icono de la conexión
 
@@ -459,6 +461,20 @@ Si hay varios, la etiqueta es la del primero de la tabla. Un motivo sin sufijo c
 
 **Datos de un bloque de Mosquitto:** clientes conectados, mensajes recibidos por minuto, con un decimal como mucho, y tiempo encendido («52 min», «3 h 5 min» o «6 d 20 h»); la versión, en el pie. El dato que falte no se muestra, y si faltan todos se lee «Sin estadísticas: el broker no deja leerlas.». No se muestran la dirección, el usuario ni los clientes. Sin enlace propio, el nombre del bloque no enlaza.
 
+**Estados de un bloque de Zigbee2MQTT:** el primero que se cumpla, en este orden.
+
+| Estado | Cuándo | Aspecto |
+|---|---|---|
+| Con fallos | No responde el broker, rechaza el acceso o no encuentra Zigbee2MQTT | Cuadrado rojo, mensaje de error y último dato atenuado |
+| Detenido | Zigbee2MQTT publica que está detenido | Cuadrado rojo |
+| Datos antiguos | Su último informe de salud tiene más de tres veces su intervalo (30 minutos por defecto) | Triángulo ámbar |
+| 2 sin responder | Algún dispositivo vigilado ha dejado de responder; la cifra es cuántos | Triángulo ámbar |
+| Red abierta | Admite que se unan dispositivos nuevos | Triángulo ámbar |
+| Reinicio pendiente | Zigbee2MQTT pide reiniciarse para aplicar un cambio | Triángulo ámbar |
+| En línea | Nada de lo anterior | Círculo verde |
+
+**Datos de un bloque de Zigbee2MQTT:** «Dispositivos», los que responden sobre los vigilados («3/4»), o solo el total si Zigbee2MQTT no tiene activada la disponibilidad o el usuario no puede leerla, con la línea «Sin disponibilidad: actívala en Zigbee2MQTT, y que el usuario de Talaia pueda leerla, para ver qué dispositivos responden.»; el tiempo encendido y la memoria («120 MB»), si publica su informe de salud; la versión, en el pie. No se muestran nombres, direcciones ni identificadores de los dispositivos o de la red. Sin enlace propio, el nombre del bloque no enlaza.
+
 ## Mensajes de error de los servicios
 
 | Código | Mensaje |
@@ -472,6 +488,7 @@ Si hay varios, la etiqueta es la del primero de la tabla. Un motivo sin sufijo c
 | `internal` | Error inesperado al consultar el servicio. Revisa los registros de Talaia. |
 | `ups_not_found` | No se encuentra el SAI. Si el servidor NUT tiene varios, indica cuál en la dirección: nut://equipo/sai. |
 | `ups_stale` | El servidor NUT no recibe datos del SAI. Revisa el cable USB y el driver en el equipo que lo tiene conectado. |
+| `z2m_not_found` | No se encuentra Zigbee2MQTT en el broker. Revisa el topic base y los permisos del usuario. |
 
 ## Idioma y apariencia
 

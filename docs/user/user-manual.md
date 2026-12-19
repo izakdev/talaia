@@ -589,6 +589,46 @@ The block shows the connected clients, the messages it receives per minute and h
 | Green circle: **Running** | The broker accepts the connection. If it also says **No statistics**, it works but doesn't let Talaia's user read them |
 | Red square: **Failing** | The broker doesn't respond or rejects the user or the password |
 
+### Zigbee2MQTT
+
+Talaia reads the status of **Zigbee2MQTT** from the same MQTT broker it publishes to, just like Mosquitto: it only connects, reads and disconnects, never publishing. It tells you if the bridge stops and if any Zigbee device stops responding, with how many, without their names.
+
+| Field | What to enter |
+|---|---|
+| MQTT broker address | The broker's, as in Mosquitto: `mqtt://mosquitto.local`. If you changed Zigbee2MQTT's base topic (`base_topic`), add it as a path: `mqtt://mosquitto.local/my-base` |
+| User and password | Optional, with the same rules as in Mosquitto |
+| Link to open the service | Optional; for example, the address of Zigbee2MQTT's web interface |
+| Don't verify the TLS certificate | Only has an effect with `mqtts://` and a self-signed certificate |
+
+If you use a permissions file in Mosquitto, Talaia's user only needs to read Zigbee2MQTT's topics (`topic read zigbee2mqtt/#`, or your base topic).
+
+To know which devices respond, Zigbee2MQTT must have **availability** turned on. It's turned on in its `configuration.yaml`:
+
+```yaml
+availability:
+  enabled: true
+```
+
+Without it, or if Talaia's user can't read it, the block only shows the device total. If a device is turned off on purpose, exclude it so it doesn't alert, with `availability: false` in its `devices` entry. The reference is the [Zigbee2MQTT documentation](https://www.zigbee2mqtt.io/guide/configuration/device-availability.html).
+
+![Zigbee2MQTT block](img/35-panel-zigbee2mqtt.png)
+
+The block shows the devices that respond out of those monitored ("4/5"), how long it has been up and the memory it uses; in the footer, the version. The coordinator, disabled devices, excluded ones and groups don't count. It doesn't show device names, addresses or battery: to know which one fails, look in Zigbee2MQTT.
+
+A mains-powered device takes about 10 minutes to be considered down, and a battery one about 25 hours: those are Zigbee2MQTT's default timeouts.
+
+**Zigbee2MQTT status:**
+
+| Indicator | Meaning |
+|---|---|
+| Green circle: **Online** | The bridge works and every monitored device responds |
+| Amber triangle: **2 not responding** | Those devices have stopped responding |
+| Amber triangle: **Stale data** | Zigbee2MQTT hasn't sent its health report in more than 30 minutes: it may be stuck |
+| Amber triangle: **Network open** | New devices are allowed to join. Close it when you finish pairing |
+| Amber triangle: **Restart pending** | Zigbee2MQTT needs a restart to apply a change |
+| Red square: **Stopped** | Zigbee2MQTT is stopped |
+| Red square: **Failing** | The broker doesn't respond, rejects access or can't find Zigbee2MQTT |
+
 ## Editing and deleting connections
 
 **Edit:** click **Edit** on the connection. Leave the credential empty to keep the current one. If you change the URL, you'll have to enter it again: this prevents sending it to another server by mistake.
@@ -793,6 +833,7 @@ Telegram and ntfy.sh need the Talaia machine to have Internet access. If it does
 | QNAP doesn't respond in time | Check that SNMP is enabled with version SNMP V3, that the privacy protocol matches and that the firewall lets UDP 161 through |
 | An availability device shows amber with HTTP 401 or 404 | The page you gave asks for a password or doesn't exist. Use the main page or a `tcp://` address with the port of its web interface |
 | The printer doesn't connect | Check that IPP is on in the printer and that the firewall lets TCP 631 through. With IPPS, the port may be another one, such as 443 |
+| Zigbee2MQTT: "Zigbee2MQTT can't be found on the broker" | Check that Zigbee2MQTT is running, that the base topic in the address is its own (`zigbee2mqtt` if you didn't change it) and, if you use a permissions file, that Talaia's user can read its topics |
 | Mosquitto doesn't connect or doesn't respond in time | Check that the port is MQTT's and not a web one: with a web port, the broker seems not to respond. Also check that the firewall lets TCP 1883 through, or 8883 with TLS, from the Talaia machine, and that the broker listens on the network (`listener 1883` in `mosquitto.conf`) |
 | The UPS doesn't connect | Check the `LISTEN` line of `upsd.conf` on the machine with the UPS and that the firewall lets TCP 3493 through |
 | An alert says "the channel rejects the token or key" | Check the Telegram bot token or the ntfy token. If you revoked it in @BotFather, enter the new one |
@@ -812,6 +853,7 @@ Telegram and ntfy.sh need the Talaia machine to have Internet access. If it does
 - Availability checks one device per connection, only over TCP or HTTP, without ping, and only an HTTP 2xx or 3xx code counts as a response.
 - The printer block doesn't show the drum, the belt, the waste toner box or the page counter, because IPP doesn't give them, and with `ipp://` the query isn't encrypted; no password travels over it.
 - The Mosquitto block doesn't show its machine's CPU or memory, and with `mqtt://` the password, if there is one, travels unencrypted.
+- The Zigbee2MQTT block gives counts, not names or battery. If a device is already not responding, another one going down changes the number but sends no new alert.
 - Notifications alert on colour changes, without reminders: a label change within the same colour doesn't alert, and every active channel receives every alert.
 
 The status of each item is in [Status and changes](../proyecto/06-estado-y-cambios.md), in Spanish.

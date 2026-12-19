@@ -25,7 +25,7 @@ flowchart LR
     NU[Servidor NUT del SAI]
     EQ[Equipos de red, p. ej. switches]
     IM[Impresora]
-    MQ[Broker Mosquitto]
+    MQ[Broker Mosquitto y Zigbee2MQTT]
     CH[Telegram, ntfy o webhook]
 
     B -->|HTTP y SSE| A
@@ -92,6 +92,7 @@ Los motivos detallados están en [Decisiones](05-decisiones.md).
 | `internal/integrations/printer` | Estado y consumibles de una impresora por IPP, con un codificador propio de `Get-Printer-Attributes` |
 | `internal/integrations/mqtt` | Cliente MQTT 3.1.1 propio y solo de lectura, común a las integraciones que leen de un broker; `mqtttest` es el broker simulado de sus pruebas |
 | `internal/integrations/mosquitto` | Estado y estadísticas de un broker Mosquitto |
+| `internal/integrations/zigbee2mqtt` | Estado de un puente Zigbee2MQTT y de sus dispositivos, leído del broker MQTT |
 | `web` | Frontend; `web/embed.go` lo incluye en el binario y `web/states.go`, los textos de estado |
 | `web/src/i18n/states.json` | Textos de estado de los servicios en español e inglés, compartidos por el panel y los avisos |
 | `web/src/widgets` | Contenido y pie del bloque de cada integración |
@@ -352,6 +353,20 @@ Proxmox filtra `/cluster/resources` según los permisos. Una lista sin nodos se 
 | Límites | 5 s para conectar, 5 s por lectura y 8 MiB por paquete; la versión se recorta a 128 caracteres |
 | Enlace | Una dirección `mqtt(s)://` no se publica como enlace: se puede poner uno propio |
 | Datos públicos | Versión, número de clientes, mensajes por minuto y tiempo encendido. No incluyen la dirección, el usuario ni los clientes |
+
+### Zigbee2MQTT (MQTT)
+
+| Aspecto | Detalle |
+|---|---|
+| Protocolo y credenciales | Los de Mosquitto: el mismo cliente MQTT, que nunca publica, y usuario y contraseña opcionales |
+| Dirección | `mqtt[s]://host[:puerto][/topic-base]`; sin ruta, el topic base es `zigbee2mqtt`. El topic base no admite `+`, `#`, espacios, niveles vacíos ni empezar por `$`; si no, `invalid_z2m_url` |
+| Lectura | Dos lecturas en la misma conexión; ver DEC-65. Primero `bridge/state`, `bridge/info`, `bridge/health` y `bridge/devices`. Después, `<nombre>/availability` de cada dispositivo vigilado, por su nombre exacto |
+| Vigilados | Los de `bridge/devices` salvo el coordinador, los desactivados (`disabled` en el dispositivo o en `config.devices`), los excluidos con `availability: false` en `config.devices` y los nombres con `+` o `#`. La disponibilidad propia de un dispositivo (`true`, `false` o un objeto con plazos) manda sobre la general, `config.availability.enabled` |
+| Recuento | El total es el de los dispositivos con la disponibilidad activa; si no la tiene ninguno, el de todos, sin recuento de los que responden. Responden los que publican `online`; no responden los que publican `offline`. Uno sin mensaje no cuenta en ninguno de los dos, pero sí en el total; ver DEC-66. Si no llega ningún mensaje de disponibilidad (por ejemplo, el usuario no puede leerlos), se trata como sin disponibilidad, con la nota `z2m_no_availability`, en vez de un «0/N» en verde |
+| Versiones antiguas | La disponibilidad general se lee de `config.availability.enabled` (2.x) o, en 1.x, de `availability` como booleano o como objeto con plazos |
+| Datos antiguos | El último `bridge/health` (`response_time`, en milisegundos) tiene más de tres veces `config.health.interval` (10 minutos si no lo publica) |
+| Errores | Si falta `bridge/state`, `bridge/info` o `bridge/devices`, `z2m_not_found`; un `bridge/state` distinto de `online` u `offline`, o un JSON que no se entiende, `bad_response`. Con el puente detenido no se lee la disponibilidad |
+| Datos públicos | Versión, si funciona, recuentos, red abierta, reinicio pendiente, datos antiguos, tiempo encendido y memoria. Solo se decodifican los campos usados: los nombres de los dispositivos sirven para suscribirse y no salen de la integración, ni en los datos ni en los errores. No se publican direcciones IEEE, identificadores de la red ni la dirección del broker |
 
 ## API HTTP
 

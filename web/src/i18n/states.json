@@ -71,7 +71,13 @@
     "printer.state.lowBlack": "Nivel bajo: negro ({level} %)",
     "printer.state.lowCyan": "Nivel bajo: cian ({level} %)",
     "printer.state.lowMagenta": "Nivel bajo: magenta ({level} %)",
-    "printer.state.lowYellow": "Nivel bajo: amarillo ({level} %)"
+    "printer.state.lowYellow": "Nivel bajo: amarillo ({level} %)",
+    "zigbee2mqtt.state.stopped": "Detenido",
+    "zigbee2mqtt.state.stale": "Datos antiguos",
+    "zigbee2mqtt.state.offline": "{n} sin responder",
+    "zigbee2mqtt.state.permitJoin": "Red abierta",
+    "zigbee2mqtt.state.restart": "Reinicio pendiente",
+    "zigbee2mqtt.state.online": "En línea"
   },
   "en": {
     "homeassistant.running": "Running",
@@ -145,6 +151,12 @@
     "printer.state.lowBlack": "Low level: black ({level} %)",
     "printer.state.lowCyan": "Low level: cyan ({level} %)",
     "printer.state.lowMagenta": "Low level: magenta ({level} %)",
-    "printer.state.lowYellow": "Low level: yellow ({level} %)"
+    "printer.state.lowYellow": "Low level: yellow ({level} %)",
+    "zigbee2mqtt.state.stopped": "Stopped",
+    "zigbee2mqtt.state.stale": "Stale data",
+    "zigbee2mqtt.state.offline": "{n} not responding",
+    "zigbee2mqtt.state.permitJoin": "Network open",
+    "zigbee2mqtt.state.restart": "Restart pending",
+    "zigbee2mqtt.state.online": "Online"
   }
 }

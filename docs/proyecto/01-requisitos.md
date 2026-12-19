@@ -19,7 +19,7 @@ Talaia es un dashboard autoalojado para ver de un vistazo el estado de los servi
 - **Ampliación:** SAI a través de un servidor NUT (`upsd`), a petición del cliente, en el hito 15.
 - **Ampliación:** avisos por Telegram, ntfy o webhook cuando un servicio cambia de color, en el hito 16. Siguen excluidas las acciones sobre los servicios.
 - **Ampliación:** disponibilidad de cualquier equipo de red por TCP o HTTP, sin credenciales, para los switches sin API ni SNMP del cliente, en el hito 17. Sin ICMP.
-- **Ampliación:** broker MQTT Mosquitto, a petición del cliente, en el hito 22. Zigbee2MQTT irá en el hito 23.
+- **Ampliación:** broker MQTT Mosquitto, a petición del cliente, en el hito 22, y Zigbee2MQTT, leído del mismo broker, en el hito 23.
 
 ## Estados
 
@@ -163,6 +163,13 @@ Verificado con un Home Assistant real en local y con la instalación del cliente
 | RF-123 | Muestra si el broker funciona, los clientes conectados, los mensajes recibidos por minuto, el tiempo encendido y la versión. Si el broker acepta la conexión pero no deja leer sus estadísticas, sigue en verde y lo indica | 22 | Implementado |
 | RF-124 | El usuario y la contraseña son opcionales: sin usuario se conecta sin credenciales, y quitar el usuario borra la contraseña guardada | 22 | Implementado |
 | RF-125 | Solo lee: se conecta, se suscribe y se desconecta, sin código para publicar mensajes, y no publica en el panel la dirección, el usuario ni los nombres de los clientes | 22 | Implementado |
+
+### Zigbee2MQTT (MQTT)
+
+| ID | Requisito | Hito | Estado |
+|---|---|---|---|
+| RF-126 | Muestra si el puente Zigbee2MQTT funciona, cuántos dispositivos vigilados responden sobre el total, el tiempo encendido, la memoria y la versión. Marca en rojo el puente detenido y en ámbar los datos antiguos, la red abierta a nuevos dispositivos y un reinicio pendiente. Con las mismas credenciales opcionales y la misma lectura sin publicar que Mosquitto | 23 | Implementado |
+| RF-127 | Pasa a ámbar, con el número de dispositivos que no responden y sin sus nombres, cuando alguno de los vigilados deja de responder. No cuentan el coordinador, los dispositivos desactivados, los excluidos con `availability: false`, los grupos ni los restos de dispositivos eliminados | 23 | Implementado |
 
 ### Notificaciones
 

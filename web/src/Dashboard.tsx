@@ -8,6 +8,7 @@ import { useI18n, type I18n } from "./i18n";
 import { adguardWidget } from "./widgets/adguard";
 import { availabilityWidget } from "./widgets/availability";
 import { mosquittoWidget } from "./widgets/mosquitto";
+import { zigbee2mqttWidget } from "./widgets/zigbee2mqtt";
 import { nutWidget } from "./widgets/nut";
 import { printerWidget } from "./widgets/printer";
 import { opnsenseWidget } from "./widgets/opnsense";
@@ -27,6 +28,7 @@ const WIDGETS: Partial<Record<ConnectionType, unknown>> = {
   availability: availabilityWidget,
   homeassistant: homeAssistantWidget,
   mosquitto: mosquittoWidget,
+  zigbee2mqtt: zigbee2mqttWidget,
   nut: nutWidget,
   printer: printerWidget,
   opnsense: opnsenseWidget,
