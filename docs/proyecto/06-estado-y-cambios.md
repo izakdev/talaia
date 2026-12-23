@@ -27,9 +27,13 @@
 | 21 | OPNsense: estado de OpenVPN, junto a WireGuard | Terminado y verificado con el OPNsense del cliente, publicado en `v0.9.0` |
 | 22 | Mosquitto por MQTT: estado, clientes, mensajes y tiempo encendido | Terminado y verificado con el Mosquitto del cliente, publicado en `v0.10.0` |
 | 23 | Zigbee2MQTT por MQTT: estado del puente y aviso de dispositivos que no responden | Terminado y verificado con el Zigbee2MQTT del cliente, publicado en `v0.11.0` |
-| 24 | Mantenimiento: iconos oscuros legibles y menores de las integraciones por MQTT | Terminado y verificado en el panel del cliente |
+| 24 | Mantenimiento: iconos oscuros legibles y menores de las integraciones por MQTT | Terminado y verificado en el panel del cliente, publicado en `v0.11.1` |
 
 ## Historial
+
+### `v0.11.1` (2026-12-23)
+
+Versión de mantenimiento con el hito 24: los logotipos muy oscuros, como el de Mosquitto, se leen en modo oscuro, también en el catálogo y los formularios, y se corrigen detalles de las conexiones por MQTT. Incluye los binarios para amd64 y arm64, las sumas SHA-256 y el instalador; se actualiza desde `v0.11.0` con `talaia-proxmox.sh update`.
 
 ### Hito 24 (2026-12-23)
 
