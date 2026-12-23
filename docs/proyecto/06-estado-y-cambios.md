@@ -28,9 +28,13 @@
 | 22 | Mosquitto por MQTT: estado, clientes, mensajes y tiempo encendido | Terminado y verificado con el Mosquitto del cliente, publicado en `v0.10.0` |
 | 23 | Zigbee2MQTT por MQTT: estado del puente y aviso de dispositivos que no responden | Terminado y verificado con el Zigbee2MQTT del cliente, publicado en `v0.11.0` |
 | 24 | Mantenimiento: iconos oscuros legibles y menores de las integraciones por MQTT | Terminado y verificado en el panel del cliente, publicado en `v0.11.1` |
-| 25 | Grupos plegables en la columna del panel | Terminado y verificado en el panel del cliente |
+| 25 | Grupos plegables en la columna del panel | Terminado y verificado en el panel del cliente, publicado en `v0.12.0` |
 
 ## Historial
+
+### `v0.12.0` (2026-12-23)
+
+Trae el hito 25: en la columna del panel, los servicios y cada grupo de enlaces se pliegan y despliegan con su título, y cada navegador recuerda los suyos. Incluye los binarios para amd64 y arm64, las sumas SHA-256 y el instalador; se actualiza desde `v0.11.1` con `talaia-proxmox.sh update`.
 
 ### Hito 25 (2026-12-23)
 
