@@ -28,7 +28,7 @@
 | 22 | Mosquitto por MQTT: estado, clientes, mensajes y tiempo encendido | Terminado y verificado con el Mosquitto del cliente, publicado en `v0.10.0` |
 | 23 | Zigbee2MQTT por MQTT: estado del puente y aviso de dispositivos que no responden | Terminado y verificado con el Zigbee2MQTT del cliente, publicado en `v0.11.0` |
 | 24 | Mantenimiento: iconos oscuros legibles y menores de las integraciones por MQTT | Terminado y verificado en el panel del cliente, publicado en `v0.11.1` |
-| 25 | Grupos plegables en la columna del panel | Programado; pendiente de ver en el panel del cliente |
+| 25 | Grupos plegables en la columna del panel | Terminado y verificado en el panel del cliente |
 
 ## Historial
 
