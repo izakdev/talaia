@@ -21,6 +21,7 @@ import (
 	"sync"
 	"time"
 	"unicode"
+	"unicode/utf8"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
@@ -501,6 +502,9 @@ func (s *Server) validate(in *connectionIn, saved string) string {
 	return ""
 }
 
+// maxUsername limita, en caracteres, el usuario de una conexión.
+const maxUsername = 256
+
 func validateConnection(in *connectionIn) string {
 	in.Name = strings.TrimSpace(in.Name)
 	in.Username = strings.TrimSpace(in.Username)
@@ -590,6 +594,9 @@ func validateConnection(in *connectionIn) string {
 	}
 	if !spec.needsUsername && !spec.optionalSecret {
 		in.Username = ""
+	}
+	if utf8.RuneCountInString(in.Username) > maxUsername {
+		return "username_too_long"
 	}
 	for key := range in.Options {
 		if !slices.Contains(spec.options, key) {

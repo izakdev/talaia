@@ -85,52 +85,81 @@ func (b *Broker) serve(conn net.Conn) {
 		b.mu.Lock()
 		b.packets = append(b.packets, head>>4)
 		b.mu.Unlock()
+		// Como un broker real, ante un paquete mal formado cierra la conexión.
 		switch head >> 4 {
 		case 1:
-			code := b.connect(body)
+			code, ok := b.connect(body)
+			if !ok {
+				return
+			}
 			conn.Write([]byte{0x20, 2, 0, code})
 			if code != 0 {
 				return
 			}
 		case 8:
-			b.subscribe(conn, body)
+			if !b.subscribe(conn, body) {
+				return
+			}
 		case 14:
 			return
 		}
 	}
 }
 
-func next(b []byte) (string, []byte) {
+// next separa el primer texto de b; ok es falso si no está entero.
+func next(b []byte) (text string, rest []byte, ok bool) {
+	if len(b) < 2 {
+		return "", nil, false
+	}
 	n := int(binary.BigEndian.Uint16(b))
-	return string(b[2 : 2+n]), b[2+n:]
+	if len(b) < 2+n {
+		return "", nil, false
+	}
+	return string(b[2 : 2+n]), b[2+n:], true
 }
 
-func (b *Broker) connect(body []byte) byte {
-	_, rest := next(body)
+func (b *Broker) connect(body []byte) (code byte, ok bool) {
+	_, rest, ok := next(body)
+	if !ok || len(rest) < 4 {
+		return 0, false
+	}
 	flags := rest[1]
-	id, rest := next(rest[4:])
+	id, rest, ok := next(rest[4:])
+	if !ok {
+		return 0, false
+	}
+	var username, password string
+	if flags&0x80 != 0 {
+		if username, rest, ok = next(rest); !ok {
+			return 0, false
+		}
+	}
+	if flags&0x40 != 0 {
+		if password, _, ok = next(rest); !ok {
+			return 0, false
+		}
+	}
 	b.mu.Lock()
 	b.clientIDs = append(b.clientIDs, id)
 	b.mu.Unlock()
-	var username, password string
-	if flags&0x80 != 0 {
-		username, rest = next(rest)
-	}
-	if flags&0x40 != 0 {
-		password, _ = next(rest)
-	}
 	if username != b.Username || password != b.Password {
-		return 5
+		return 5, true
 	}
-	return 0
+	return 0, true
 }
 
-func (b *Broker) subscribe(conn net.Conn, body []byte) {
+func (b *Broker) subscribe(conn net.Conn, body []byte) bool {
+	if len(body) < 2 {
+		return false
+	}
 	ack := append([]byte(nil), body[:2]...)
 	var topics []string
 	for rest := body[2:]; len(rest) > 0; rest = rest[1:] {
 		var topic string
-		topic, rest = next(rest)
+		var ok bool
+		if topic, rest, ok = next(rest); !ok || len(rest) == 0 {
+			return false
+		}
 		b.mu.Lock()
 		b.topics = append(b.topics, topic)
 		b.mu.Unlock()
@@ -148,6 +177,7 @@ func (b *Broker) subscribe(conn net.Conn, body []byte) {
 			conn.Write(packet(0x31, append(append(message, topic...), payload...)))
 		}
 	}
+	return true
 }
 
 func packet(head byte, body []byte) []byte {

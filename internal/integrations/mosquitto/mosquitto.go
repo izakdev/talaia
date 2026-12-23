@@ -33,7 +33,7 @@ type Data struct {
 	ClientsConnected  *int     `json:"clients_connected"`
 	MessagesPerMinute *float64 `json:"messages_per_minute"`
 	UptimeSeconds     *int     `json:"uptime_seconds"`
-	// Limited: el broker no ha dado ninguna estadística.
+	// Limited: el broker no ha dado ninguna estadística válida.
 	Limited bool `json:"limited"`
 }
 
@@ -73,11 +73,11 @@ func (c *client) Collect(ctx context.Context) (any, error) {
 	data := Data{
 		Version:           version(string(values[topicVersion])),
 		MessagesPerMinute: number(string(values[topicMessages])),
-		Limited:           len(values) == 0,
 	}
 	data.ClientsConnected = whole(string(values[topicClients]))
 	// «3149 seconds».
 	data.UptimeSeconds = whole(strings.TrimSuffix(string(values[topicUptime]), " seconds"))
+	data.Limited = data == Data{}
 	return data, nil
 }
 

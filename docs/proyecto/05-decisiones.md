@@ -336,3 +336,8 @@ Cada decisión recoge su motivo y sus consecuencias. Si una decisión cambia, se
 - **Contexto:** el aviso de un dispositivo que no responde debe ser cierto. Un dispositivo puede no tener aún mensaje de disponibilidad, y un nombre con `+` o `#` sería un comodín: el broker cortaría la conexión entera al suscribirse.
 - **Decisión:** solo cuenta como caído el que publica `offline`. Uno sin mensaje no cuenta como caído ni como en línea, aunque sí en el total, y uno con `+` o `#` en el nombre no se vigila.
 - **Consecuencias:** no hay ámbar por dispositivos sin datos; a cambio, el recuento puede mostrar «3/4» sin aviso mientras uno no haya publicado su estado. Zigbee2MQTT no admite esos caracteres en los nombres, así que la exclusión solo protege la lectura.
+
+## DEC-67: logotipos oscuros con el color del texto desde un contraste de 2
+- **Contexto:** los logotipos que casi no se distinguen del fondo se pintan con el color del texto. El azul oscuro de Mosquitto tiene un contraste de 1,63 con el bloque en modo oscuro: superaba el límite por poco y apenas se veía. El catálogo, los formularios y el editor no aplicaban el ajuste.
+- **Decisión:** en modo oscuro, el límite sube a un contraste de 2, y el ajuste se aplica en todos los sitios. Se descartó el 3 que WCAG pide a los gráficos: quitaría su color a más de la mitad de los logotipos, incluido el de la impresora, y el icono siempre va junto al nombre del servicio. El modo claro sigue en 1,5.
+- **Consecuencias:** en modo oscuro se ajustan 1.127 de los 3.470 logotipos, antes 903. De los servicios del catálogo solo cambia Mosquitto, que se une a QNAP y WGDashboard.

@@ -75,7 +75,7 @@ Mientras no exista un administrador, todas las rutas muestran el asistente de pr
 | Elemento | Comportamiento |
 |---|---|
 | Nombre del servicio | Enlace a su URL, con un icono, que se abre en una pestaña nueva |
-| Icono del servicio | A la izquierda del nombre, a su altura, con el color de la marca. Si ese color apenas se distingue del fondo del bloque (contraste menor de 1,5, como el negro de GitHub en modo oscuro), se pinta con el color del texto; en la columna y la barra, que son siempre oscuras, el ajuste es el del tema oscuro. No se encoge aunque el nombre ocupe varias líneas. Sin icono, el nombre queda solo. El resumen no lleva iconos; los accesos, sí |
+| Icono del servicio | A la izquierda del nombre, a su altura, con el color de la marca. Si ese color apenas se distingue del fondo del bloque (contraste menor de 2 en modo oscuro, como el negro de GitHub o el azul de Mosquitto, y de 1,5 en modo claro), se pinta con el color del texto, también en el catálogo, los formularios y el editor del panel; en la columna y la barra, que son siempre oscuras, el ajuste es el del tema oscuro. No se encoge aunque el nombre ocupe varias líneas. Sin icono, el nombre queda solo. El resumen no lleva iconos; los accesos, sí |
 | Actualización | En vivo. Si se pierde, muestra un aviso y reintenta |
 | Antigüedad | En el resumen, «Actualizado hace…» con el dato más reciente, recalculado cada 10 segundos. Un bloque solo indica la suya si falla («Último dato hace…»); si no, su pie da solo el servicio y su versión |
 | Estado | Se indica con texto y forma, no solo con color |
@@ -180,8 +180,8 @@ La CPU y la RAM son las de Home Assistant, no las del equipo completo.
 | Dirección del equipo | Disponibilidad | `tcp://host:puerto`, con el puerto obligatorio y sin ruta, o `http(s)://host[:puerto][/ruta]`; sin credenciales, parámetros ni fragmento. Si no, «La dirección debe tener la forma tcp://host:puerto, http://host o https://host.» |
 | Dirección IPP de la impresora | Impresora | `ipp://host[:puerto][/ruta]` o `ipps://…`, sin credenciales, parámetros ni fragmento; puerto 631 y ruta `/ipp/print` por defecto. Si no, «La dirección debe tener la forma ipp://host, ipp://host:puerto/ruta o ipps://host.» |
 | Dirección del broker MQTT | Mosquitto | `mqtt://host[:puerto]` o `mqtts://host[:puerto]`, sin credenciales, ruta, parámetros ni fragmento; puertos 1883 y 8883 por defecto. Si no, «La dirección debe tener la forma mqtt://host, mqtt://host:puerto o mqtts://host.» |
-| Dirección del broker MQTT | Zigbee2MQTT | Como en Mosquitto, con el topic base de Zigbee2MQTT como ruta opcional: `mqtt://host[:puerto][/topic-base]`; sin ruta, `zigbee2mqtt`. El topic base no admite `+`, `#`, espacios, niveles vacíos ni empezar por `$`. Si no, «La dirección debe tener la forma mqtt://host[:puerto][/topic-base]. El topic base no admite +, # ni empezar por $.» |
-| Usuario | AdGuard; QNAP (usuario SNMPv3); Mosquitto; Zigbee2MQTT | Obligatorio, salvo en Mosquitto y Zigbee2MQTT |
+| Dirección del broker MQTT | Zigbee2MQTT | Como en Mosquitto, con el topic base de Zigbee2MQTT como ruta opcional: `mqtt://host[:puerto][/topic-base]`; sin ruta, `zigbee2mqtt`. El topic base no admite `+`, `#`, espacios, niveles vacíos ni empezar por `$`. Si no, «La dirección debe tener la forma mqtt://host[:puerto][/topic-base]. El topic base no admite +, #, espacios, niveles vacíos (//) ni empezar por $.» |
+| Usuario | AdGuard; QNAP (usuario SNMPv3); Mosquitto; Zigbee2MQTT | Obligatorio, salvo en Mosquitto y Zigbee2MQTT, donde vaciarlo borra también la contraseña escrita. Hasta 256 caracteres; si no, «El usuario puede tener hasta 256 caracteres.» |
 | Clave de API | OPNsense | Obligatoria, sin espacios. Admite pegar la línea `key=…` del archivo |
 | Credencial | Todos salvo SAI (NUT), Disponibilidad e Impresora | Obligatoria al crear y al cambiar la URL; en otro caso, vacía conserva la actual. Hasta 4096 bytes. En Mosquitto y Zigbee2MQTT solo se puede escribir si hay usuario, y entonces también es obligatoria al añadirlo a una conexión que no lo tenía; quitar el usuario la borra |
 | Clave de cifrado | QNAP | Se escribe a la vez que la de autenticación, con las mismas reglas; las dos con al menos 8 caracteres |
@@ -459,7 +459,7 @@ Si hay varios, la etiqueta es la del primero de la tabla. Un motivo sin sufijo c
 | En marcha | El broker acepta la conexión, aunque no deje leer sus estadísticas | Círculo verde |
 | Con fallos | No responde, rechaza el acceso o no habla MQTT | Cuadrado rojo, mensaje de error y último dato atenuado |
 
-**Datos de un bloque de Mosquitto:** clientes conectados, mensajes recibidos por minuto, con un decimal como mucho, y tiempo encendido («52 min», «3 h 5 min» o «6 d 20 h»); la versión, en el pie. El dato que falte no se muestra, y si faltan todos se lee «Sin estadísticas: el broker no deja leerlas.». No se muestran la dirección, el usuario ni los clientes. Sin enlace propio, el nombre del bloque no enlaza.
+**Datos de un bloque de Mosquitto:** clientes conectados, mensajes recibidos por minuto, con un decimal como mucho, y tiempo encendido («52 min», «3 h 5 min» o «6 d 20 h»); la versión, en el pie. El dato que falte no se muestra, y si faltan todos, o ninguno es válido, se lee «Sin estadísticas: el broker no deja leerlas.». No se muestran la dirección, el usuario ni los clientes. Sin enlace propio, el nombre del bloque no enlaza.
 
 **Estados de un bloque de Zigbee2MQTT:** el primero que se cumpla, en este orden.
 
@@ -473,7 +473,7 @@ Si hay varios, la etiqueta es la del primero de la tabla. Un motivo sin sufijo c
 | Reinicio pendiente | Zigbee2MQTT pide reiniciarse para aplicar un cambio | Triángulo ámbar |
 | En línea | Nada de lo anterior | Círculo verde |
 
-**Datos de un bloque de Zigbee2MQTT:** «Dispositivos», los que responden sobre los vigilados («3/4»), o solo el total si Zigbee2MQTT no tiene activada la disponibilidad o el usuario no puede leerla, con la línea «Sin disponibilidad: actívala en Zigbee2MQTT, y que el usuario de Talaia pueda leerla, para ver qué dispositivos responden.»; el tiempo encendido y la memoria («120 MB»), si publica su informe de salud; la versión, en el pie. No se muestran nombres, direcciones ni identificadores de los dispositivos o de la red. Sin enlace propio, el nombre del bloque no enlaza.
+**Datos de un bloque de Zigbee2MQTT:** «Dispositivos», los que responden sobre los vigilados («3/4»), o solo el total si Zigbee2MQTT no tiene activada la disponibilidad o el usuario no puede leerla, con la línea «Sin disponibilidad: actívala en Zigbee2MQTT, y que el usuario de Talaia pueda leerla, para ver qué dispositivos responden.»; si no hay ninguno que vigilar, «0/0»; el tiempo encendido y la memoria («120 MB»), si publica su informe de salud; la versión, en el pie. No se muestran nombres, direcciones ni identificadores de los dispositivos o de la red. Sin enlace propio, el nombre del bloque no enlaza.
 
 ## Mensajes de error de los servicios
 

@@ -546,7 +546,16 @@ function ConnectionDialog({
         {(type === "adguard" || type === "opnsense" || type === "qnap" || mqtt) && (
           <label>
             {t(`form.username.${type}`)}
-            <input value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="off" required={!mqtt} />
+            <input
+              value={username}
+              onChange={(e) => {
+                setUsername(e.target.value);
+                // Sin usuario no hay contraseña: la escrita no debe reaparecer con otro.
+                if (mqtt && !e.target.value.trim()) setSecret("");
+              }}
+              autoComplete="off"
+              required={!mqtt}
+            />
             {(type === "opnsense" || type === "qnap" || mqtt) && <small>{t(`form.usernameHint.${type}`)}</small>}
           </label>
         )}
@@ -558,7 +567,7 @@ function ConnectionDialog({
             {t(`form.secret.${secretType}`)}
             <input
               type="password"
-              value={anonymous ? "" : secret}
+              value={secret}
               disabled={anonymous}
               onChange={(e) => setSecret(e.target.value)}
               autoComplete="new-password"
