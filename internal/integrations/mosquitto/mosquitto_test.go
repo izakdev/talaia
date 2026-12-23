@@ -108,3 +108,14 @@ func TestMosquittoTarget(t *testing.T) {
 		t.Fatal("una ruta no tiene sentido en Mosquitto")
 	}
 }
+
+// Si llegan los tópicos pero ningún valor sirve, tampoco hay estadísticas.
+func TestCollectOnlyBadValues(t *testing.T) {
+	values := stats()
+	for topic := range values {
+		values[topic] = ""
+	}
+	if got := collect(t, values); !reflect.DeepEqual(got, Data{Limited: true}) {
+		t.Fatalf("%+v", got)
+	}
+}

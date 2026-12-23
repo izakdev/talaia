@@ -229,6 +229,38 @@ const scenarios = [
     await page.goBack();
     await page.getByRole("heading", { name: "Conexiones", exact: true }).waitFor();
   }],
+  ["E2E-61", "Iconos legibles en modo oscuro en el catálogo y el formulario", async () => {
+    const dark = await browser.newContext({ locale: "es-ES", colorScheme: "dark", storageState: await context.storageState() });
+    const night = await dark.newPage();
+    await night.goto(`${BASE}/admin/connections/new`);
+    const paint = (icon) => icon.evaluate((el) => [getComputedStyle(el).fill, getComputedStyle(el.parentElement).color]);
+    // Azules y granates oscuros: con el color del texto. El amarillo de Zigbee2MQTT se ve bien y no cambia.
+    for (const [name, adjusted] of [[/Mosquitto/, true], [/QNAP/, true], [/WGDashboard/, true], [/Zigbee2MQTT/, false], [/Proxmox/, false]]) {
+      const [fill, text] = await paint(night.locator(".catalog button", { hasText: name }).first().locator(".integration-icon"));
+      assert.equal(fill === text, adjusted, `${name}: ${fill} con el texto ${text}`);
+    }
+    await night.getByRole("button", { name: /Mosquitto/ }).click();
+    const [fill, text] = await paint(night.locator("dialog .integration-icon").first());
+    assert.equal(fill, text, "el icono del formulario");
+    await dark.close();
+  }],
+  ["E2E-62", "La contraseña escrita se borra al vaciar el usuario opcional", async () => {
+    await page.goto(`${BASE}/admin/connections/new`);
+    await page.getByRole("button", { name: /Mosquitto/ }).click();
+    const username = page.getByLabel(/^Usuario \(opcional\)/);
+    const password = page.locator("dialog input[type=password]");
+    await username.fill("lector");
+    await password.fill("clave-escrita");
+    // Corregir el usuario no la borra.
+    await username.fill("lectora");
+    assert.equal(await password.inputValue(), "clave-escrita");
+    await username.fill("");
+    await username.fill("lector");
+    assert.equal(await password.inputValue(), "");
+    await page.getByRole("button", { name: "Cancelar" }).click();
+    await page.goto(`${BASE}/admin`);
+    await page.getByRole("heading", { name: "Conexiones", exact: true }).waitFor();
+  }],
   ["E2E-05", "Probar conexión sin guardar", async () => {
     await openAddAdGuard();
     await fillAdGuard("contrasena-mala");
@@ -1407,6 +1439,8 @@ const scenarios = [
     assert.match(body, /Mensajes por minuto\s+6,2/);
     assert.match(body, /Encendido\s+6 d 20 h/);
     assert.match(body, /Mosquitto 2\.1\.4/);
+    // Su azul apenas se ve sobre el bloque oscuro: allí se pinta con el color del texto.
+    assert.match((await block.locator(".service-head .brand-icon").getAttribute("class")) ?? "", /low-on-dark/);
     await shot(block, "34-panel-mosquitto");
     const leaks = await publicDashboard();
     for (const leak of [MQTT_USER, MQTT_PASSWORD, "mqtt://", "127.0.0.1:13011", "talaia-"]) {

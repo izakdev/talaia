@@ -562,7 +562,7 @@ Talaia lee el estado del broker **Mosquitto** por **MQTT**, el mismo protocolo q
 | Campo | Qué poner |
 |---|---|
 | Dirección del broker MQTT | `mqtt://` y la dirección del broker, por ejemplo `mqtt://mosquitto.local`. Usa `mqtts://` si tiene TLS. Añade `:puerto` si no es el 1883 o el 8883 |
-| Usuario (opcional) | El usuario de MQTT. Déjalo vacío si tu broker no lo pide |
+| Usuario (opcional) | El usuario de MQTT, de hasta 256 caracteres, como en las demás conexiones. Déjalo vacío si tu broker no lo pide |
 | Contraseña | La de ese usuario. Solo se puede escribir si hay usuario |
 | Enlace para abrir el servicio | Opcional. Sin él, el nombre del bloque no enlaza a ningún sitio |
 | No verificar el certificado TLS | Solo tiene efecto con `mqtts://` y un certificado autofirmado |
@@ -609,7 +609,7 @@ availability:
   enabled: true
 ```
 
-Sin ella, o si el usuario de Talaia no puede leerla, el bloque solo muestra el total de dispositivos. Si algún dispositivo se apaga a propósito, exclúyelo para que no avise, con `availability: false` en su entrada de `devices`. La referencia es la [documentación de Zigbee2MQTT](https://www.zigbee2mqtt.io/guide/configuration/device-availability.html).
+Sin ella, o si el usuario de Talaia no puede leerla, el bloque solo muestra el total de dispositivos. Si no hay ninguno que vigilar, muestra «0/0». Si algún dispositivo se apaga a propósito, exclúyelo para que no avise, con `availability: false` en su entrada de `devices`. La referencia es la [documentación de Zigbee2MQTT](https://www.zigbee2mqtt.io/guide/configuration/device-availability.html).
 
 ![Bloque de Zigbee2MQTT](img/35-panel-zigbee2mqtt.png)
 
@@ -621,7 +621,7 @@ Un dispositivo enchufado tarda unos 10 minutos en darse por caído, y uno de pil
 
 | Indicador | Significado |
 |---|---|
-| Círculo verde: **En línea** | El puente funciona y todos los dispositivos vigilados responden |
+| Círculo verde: **En línea** | El puente funciona y ningún dispositivo vigilado ha dejado de responder. Uno que aún no haya publicado su estado cuenta en el total, pero no como caído |
 | Triángulo ámbar: **2 sin responder** | Esos dispositivos han dejado de responder |
 | Triángulo ámbar: **Datos antiguos** | Zigbee2MQTT no ha enviado su informe de salud en más de 30 minutos: puede estar colgado |
 | Triángulo ámbar: **Red abierta** | Admite que se unan dispositivos nuevos. Ciérrala cuando acabes de emparejar |
@@ -649,7 +649,7 @@ Cada bloque lleva el icono de su servicio. Si prefieres otro (por ejemplo, el de
 - **Sin icono:** es la primera opción del buscador. El bloque queda solo con el nombre.
 - **Restablecer:** vuelve al icono del servicio.
 
-Talaia trae dentro los logotipos de [Simple Icons](https://simpleicons.org), más de 3.400 marcas, así que no se conecta a Internet para mostrarlos. Si un logotipo es negro y usas el modo oscuro, se pinta del color del texto para que se vea:
+Talaia trae dentro los logotipos de [Simple Icons](https://simpleicons.org), más de 3.400 marcas, así que no se conecta a Internet para mostrarlos. Si un logotipo es negro o muy oscuro y usas el modo oscuro, se pinta del color del texto para que se vea:
 
 ![Icono negro en el móvil, en modo oscuro](img/29-icono-movil-oscuro.png)
 
@@ -853,7 +853,7 @@ Telegram y ntfy.sh necesitan que el equipo de Talaia tenga salida a Internet. Si
 - La disponibilidad comprueba un equipo por conexión, solo por TCP o HTTP, sin ping, y solo cuenta como respuesta un código HTTP 2xx o 3xx.
 - El bloque de la impresora no muestra el tambor, la cinta, la caja de tóner residual ni el contador de páginas, porque IPP no los da, y con `ipp://` la consulta no va cifrada; no viaja ninguna contraseña.
 - El bloque de Mosquitto no muestra la CPU ni la memoria de su equipo, y con `mqtt://` la contraseña, si la hay, viaja sin cifrar.
-- El bloque de Zigbee2MQTT da recuentos, no nombres ni batería. Si ya hay un dispositivo sin responder, que caiga otro cambia la cifra pero no envía otro aviso.
+- El bloque de Zigbee2MQTT da recuentos, no nombres ni batería. Si el bloque ya está en ámbar, porque hay un dispositivo sin responder o por otro motivo, como la red abierta, que caiga otro cambia la cifra pero no envía otro aviso.
 - Las notificaciones avisan de cambios de color, sin recordatorios: un cambio de etiqueta dentro del mismo color no avisa, y todos los canales activos reciben todos los avisos.
 
 El estado de cada punto está en [Estado y cambios](../proyecto/06-estado-y-cambios.md).

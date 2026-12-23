@@ -66,6 +66,7 @@ Las pruebas E2E comparten un único recorrido: cada escenario parte del estado q
 | `TestNUTConnectionRules` | SAI (NUT) exige `nut://` y un nombre de SAI válido; se crea sin credencial ni usuario, no guarda un secreto aunque llegue, cambia de dirección sin pedirlo, desactiva TLS y no publica la dirección ni el SAI | RF-105, RF-14 |
 | `TestMosquittoConnectionRules` | Mosquitto exige `mqtt://` o `mqtts://` sin ruta; el usuario es opcional; la contraseña es obligatoria si lo hay, se guarda con sus espacios, se conserva al editar, se vuelve a pedir al cambiar la dirección o añadir usuario y se borra al quitarlo; la prueba de conexión sigue las mismas reglas; el TLS solo se guarda en `mqtts://`, y el panel no publica nada de ello | RF-124, RF-125, RF-14 |
 | `TestZigbee2MQTTConnectionRules` | Zigbee2MQTT exige `mqtt://` o `mqtts://` con un topic base válido, que se guarda sin la barra final; aplica las credenciales opcionales de Mosquitto, pide la contraseña al cambiar el topic base, guarda «No verificar TLS» solo en `mqtts://` y el panel no muestra la dirección ni las credenciales | RF-126 |
+| `TestConnectionUsernameLimit` | Un usuario de 256 caracteres vale y uno de 257 da `username_too_long`, al guardar y al probar | RF-10 |
 | `TestAvailabilityConnectionRules` | Disponibilidad exige `tcp://host:puerto` o `http(s)://` sin credenciales ni consulta; se crea sin credencial ni usuario, guarda «No verificar TLS» solo con `https://` y no publica la dirección | RF-114, RF-116 |
 | `TestChannelsNeverExposeSecrets` | Ninguna respuesta de canales, pruebas, registro ni ajustes incluye el token, el tópico ni la URL del webhook; una edición con secretos en blanco los conserva y la prueba los usa; el primer canal fija el idioma | RF-108, RF-111 |
 | `TestChannelValidation` | Rechaza nombres vacíos o largos, tipos desconocidos, URL sin `http(s)`, tokens y chat ID de Telegram mal formados y tópicos con espacios; acepta ntfy sin servidor y un `@canal` | RF-108 |
@@ -294,6 +295,7 @@ Las pruebas E2E comparten un único recorrido: cada escenario parte del estado q
 | `TestOversizedPacket` | Un paquete de más de 8 MiB se rechaza sin leerlo | RF-123 |
 | `TestOnlyReads` | Solo envía `CONNECT`, `SUBSCRIBE` y `DISCONNECT` | RF-125, RNF-02 |
 | `TestClientIDChanges` | Cada conexión usa un identificador distinto | RF-123 |
+| `TestBrokerIgnoresGarbage` | El broker simulado de las pruebas cierra la conexión ante paquetes cortados o mal formados, sin fallar | RF-123 |
 
 ### `internal/integrations/mosquitto`
 
@@ -302,6 +304,7 @@ Las pruebas E2E comparten un único recorrido: cada escenario parte del estado q
 | `TestCollect` (mosquitto) | Lee la versión, los clientes, los mensajes por minuto y el tiempo encendido con la forma de un Mosquitto real | RF-123 |
 | `TestCollectWithoutStats` | Sin estadísticas no falla y lo indica | RF-123 |
 | `TestCollectSkipsBadValues` | Un valor vacío, negativo o que no es un número se omite, no sale como 0 | RF-123 |
+| `TestCollectOnlyBadValues` | Si llegan los tópicos pero ningún valor es válido, se indica que no hay estadísticas | RF-123 |
 | `TestMosquittoDataHidesConnection` | Los datos no incluyen la dirección, el usuario, la contraseña ni el identificador de cliente | RF-125, RNF-02 |
 | `TestMosquittoErrors` | Contraseña mala, `unauthorized`; broker parado, `unreachable` | RF-21, RF-124 |
 | `TestMosquittoTarget` | Acepta `mqtts://` y rechaza una ruta | RF-123 |
@@ -311,7 +314,7 @@ Las pruebas E2E comparten un único recorrido: cada escenario parte del estado q
 
 | Prueba | Verifica | Requisitos |
 |---|---|---|
-| `TestTarget` (zigbee2mqtt) | Sin ruta, el topic base es `zigbee2mqtt`; con ruta, se usa sin la barra final; rechaza `+`, `#`, `$` al principio, niveles vacíos, espacios y otros esquemas | RF-126 |
+| `TestTarget` (zigbee2mqtt) | Sin ruta, el topic base es `zigbee2mqtt`; con ruta, se usa sin la barra final; rechaza `+`, `#`, `$` al principio, niveles vacíos (también al principio), espacios, caracteres de control y otros esquemas | RF-126 |
 | `TestCollect` (zigbee2mqtt) | Con la forma de un Zigbee2MQTT 2.6.0: dispositivos que responden y que no, sin el coordinador, tiempo encendido, memoria y versión | RF-126, RF-127 |
 | `TestCollectExcluded` | No cuentan ni se leen los desactivados en el dispositivo o en `config.devices`, los excluidos con `availability: false`, los grupos ni los restos de dispositivos eliminados | RF-127 |
 | `TestCollectSlashName` | Un nombre con barra se lee y cuenta | RF-127 |
@@ -320,6 +323,7 @@ Las pruebas E2E comparten un único recorrido: cada escenario parte del estado q
 | `TestCollectPerDeviceAvailability` | Con la disponibilidad general desactivada, solo se leen y cuentan en el total los dispositivos que la activan por su cuenta | RF-127 |
 | `TestCollectLegacyAvailability` | La disponibilidad general de Zigbee2MQTT 1.x, booleana o como objeto sin `enabled`, se entiende | RF-126 |
 | `TestCollectAvailabilityUnreadable` | Si no llega ninguna disponibilidad, solo el total y la nota, no un «0/N» en verde | RF-126, RF-127 |
+| `TestCollectNothingToWatch` | Con solo el coordinador o todos los dispositivos excluidos, «0/0» sin la nota de disponibilidad | RF-126 |
 | `TestCollectNoAvailability` | Sin disponibilidad, solo el total, una sola lectura y la nota `z2m_no_availability` | RF-126 |
 | `TestCollectPlainState` | `bridge/state` en texto también vale; un estado desconocido da `bad_response` | RF-126 |
 | `TestCollectStopped` | Con el puente detenido no se lee la disponibilidad | RF-126 |
@@ -446,6 +450,8 @@ Las pruebas E2E comparten un único recorrido: cada escenario parte del estado q
 | E2E-58 | Mosquitto en el panel: «En marcha», clientes, mensajes por minuto, tiempo encendido y versión, sin enlace; sin estadísticas sigue en verde; caída en rojo y recuperación; sin dirección, usuario ni contraseña en la API pública, y sin haber publicado ningún mensaje en el broker | RF-123, RF-125, RNF-02 |
 | E2E-59 | Alta de Zigbee2MQTT: sin usuario no se puede escribir contraseña; un topic base con `+` se rechaza; uno en el que no publica Zigbee2MQTT da su mensaje propio; con el de por defecto, conexión correcta y se guarda | RF-126 |
 | E2E-60 | Zigbee2MQTT en el panel: «En línea», 4/4 dispositivos sin contar el grupo ni el eliminado, tiempo encendido, memoria y versión; «2 sin responder» en ámbar, «Red abierta» en ámbar y «Detenido» en rojo; la API pública no lleva nombres ni IEEE, y Talaia no publica nunca. Captura del bloque | RF-126, RF-127, RF-125 |
+| E2E-61 | Iconos en modo oscuro en el catálogo y el formulario: Mosquitto, QNAP y WGDashboard, con el color del texto; Zigbee2MQTT y Proxmox, con el suyo | RF-28 |
+| E2E-62 | En Mosquitto, corregir el usuario conserva la contraseña escrita, y vaciarlo la borra | RF-124 |
 
 Los servicios simulados reproducen las rutas y la forma de respuesta usadas. El receptor de avisos simulado (`e2e/fake-notify.mjs`) hace de API de bots de Telegram, gracias a `TALAIA_TELEGRAM_API`, de servidor ntfy y de webhook, y guarda cada mensaje. El broker simulado (`e2e/fake-mqtt.mjs`) habla MQTT 3.1.1, entrega mensajes retenidos con la forma de los de un Mosquitto real y cuenta los mensajes que le publican. La impresora simulada (`e2e/fake-printer.mjs`) solo responde a `Get-Printer-Attributes` por `POST` en `/ipp/print`, con la forma de la Brother real. El QNAP simulado es un agente SNMPv3 (`net-snmp`) con AES, porque el OpenSSL de Node no trae DES; ver DEC-43. Las discrepancias con el servicio real las cubren las verificaciones manuales.
 
@@ -489,12 +495,14 @@ El workflow también prueba todo cuando no puede calcular la lista: en un push q
 
 | Fecha | Versión de Talaia | Servicio | Resultado |
 |---|---|---|---|
+| 2026-12-23 | Hito 24 (`v0.11.0-4-g19655f3`, binario de la rama) | Panel real del cliente en modo oscuro, con Talaia actualizado en su Proxmox VE con el instalador y `--binary` | Correcto según sus capturas: el icono de Mosquitto se lee con el color del texto en su bloque, y Mosquitto, QNAP y WGDashboard, en el catálogo; los demás servicios conservan su color. No se han probado en real los menores del hito, cubiertos por las pruebas de Go y E2E |
 | 2026-12-19 | `v0.11.0` | Proxmox VE real del cliente, actualización con el instalador descargado de GitHub y sin `--binary`, desde el binario de prueba del hito 23 (`v0.10.0-9-g5ea7884`) | Correcto según la captura del cliente: el pie muestra `v0.11.0` y el resumen, los 14 servicios en orden; Zigbee2MQTT en verde con 5/5, tras quitar el `availability: false` de la prueba del hito 23. No se ha visto la salida del instalador |
 | 2026-12-19 | `v0.11.0` | Versión publicada por `release.yml` | Correcto: no preliminar y marcada como la última, con ambos binarios, sumas e instalador. Descargados desde `releases/latest/download`: sumas correctas, binarios ELF amd64 y arm64, el instalador igual al del repositorio, y el binario con la versión `v0.11.0` y la integración de Zigbee2MQTT |
 | 2026-12-19 | Hito 23 (`v0.10.0-9-g5ea7884`, binario de la rama) | Zigbee2MQTT 2.6.0 real del cliente, dado de alta como `mqtt://` sin usuario y con el topic base por defecto, con Talaia actualizado en su Proxmox VE con el instalador y `--binary` | Correcto según las capturas del cliente: bloque en verde «En línea» con 5/5 dispositivos (sin el coordinador), tiempo encendido, memoria y «Zigbee2MQTT 2.6.0» en el pie. Un dispositivo enchufado desconectado pasó a ámbar «1 sin responder» con 4/5, y la columna mostró el servicio en ámbar y «Los otros 13, en orden»; el aviso «1 sin responder», sin el nombre del dispositivo, llegó por Telegram y por ntfy.sh. Al reconectarlo, verde con 5/5 y el aviso de vuelta «En línea» por los dos canales. Con `availability: false` en un dispositivo de `configuration.yaml` y Zigbee2MQTT reiniciado, verde con 4/4 y sin avisos. La interfaz web de Zigbee2MQTT 2.6 no permite cambiar la disponibilidad por dispositivo: solo se hace en `configuration.yaml` |
 | 2026-12-18 | Hito 23, antes de programar | Zigbee2MQTT 2.6.0 real del cliente, leído por MQTT desde la red del LXC de Talaia con un script que solo se suscribe y que oculta nombres, direcciones y credenciales | Confirmado: `bridge/state`, `info`, `health` y `devices` llegan retenidos al instante; `bridge/devices` trae `disabled` en cada dispositivo; la disponibilidad exacta de cada dispositivo llega en 0,04 s como JSON con `state`, sin rechazos; `config.devices` tiene más entradas que dispositivos reales; `bridge/health` cada 10 minutos. Sin dispositivos desactivados, excluidos ni con barra en el nombre |
 | 2026-12-18 | `v0.10.0` | Proxmox VE real del cliente, actualización con el instalador descargado de GitHub y sin `--binary`, desde el binario de prueba del hito 22 (`v0.9.0-11-g1303738`) | Correcto según la captura del cliente, en inglés y en modo oscuro: el pie indica `Talaia v0.10.0`, los 13 servicios están en orden y el bloque de Mosquitto sigue en verde con sus cifras; la WAN de OPNsense, «Midiendo…» justo después del reinicio (DEC-31). No se ha revisado la salida del instalador |
 | 2026-12-18 | `v0.10.0` | Versión publicada por `release.yml` | Correcto: no preliminar y marcada como la última, con ambos binarios, sumas e instalador. Descargados desde `releases/latest/download`: sumas correctas, binarios ELF amd64 y arm64, los dos indican `v0.10.0` e incluyen la integración de Mosquitto (`invalid_mqtt_url`, `$SYS/broker/clients/connected` y el icono `eclipsemosquitto`), e instalador idéntico al del repositorio |
+| 2026-12-17 | Versión instalada ese día | Proxmox VE real del cliente, con un nodo del clúster caído | Correcto según su captura de Telegram: aviso con los nodos en línea sobre el total y, 2 minutos después, el de vuelta, «Clúster correcto». No se ha visto el bloque del panel durante la caída |
 | 2026-12-17 | Hito 22 (`v0.9.0-11-g1303738`, binario de la rama) | Mosquitto 2.1.4 real del cliente, dado de alta como `mqtt://` sin usuario, con Talaia actualizado en su Proxmox VE con el instalador y `--binary` | Correcto según la captura del cliente, en inglés y en modo oscuro: «Probar conexión» correcta sin notas; bloque en verde «Running» con clientes, mensajes por minuto con un decimal, tiempo encendido en horas y minutos, y «Mosquitto 2.1.4» en el pie; sin enlace, y el resumen de la columna con los 13 servicios en orden. Una segunda captura, 3 minutos después, muestra el tiempo encendido y los mensajes por minuto actualizados sin recargar. Con el contenedor del broker parado, el bloque pasa a rojo «Failing» con «The service did not respond in time.», conserva el último dato con su antigüedad y la columna lo pone el primero entre los servicios que necesitan atención. Un corte de 1 min 25 s no avisa, por el retardo de 2 minutos; uno más largo llegó por su Telegram y su ntfy.sh. Al arrancar el broker, el bloque volvió a verde y llegó el aviso de vuelta a la normalidad por los dos canales. El registro de Talaia anota cada fallo y cada vuelta. No se ha comprobado el registro del broker |
 | 2026-12-17 | Hito 22, antes de programar | Mosquitto 2.1.4 y Zigbee2MQTT 2.6.0 reales del cliente, leídos por MQTT desde la red del LXC de Talaia con un script que solo se suscribe y que oculta direcciones, nombres y credenciales | Confirmado: los cuatro tópicos de `$SYS` llegan retenidos y al momento, como `mosquitto version N`, `N seconds`, un entero y un decimal. La conexión tarda unos milisegundos. `uptime` no está en la documentación actual, pero se publica |
 | 2026-12-13 | `v0.9.0` | Proxmox VE real del cliente, actualización con el instalador descargado de GitHub y sin `--binary`, desde el binario de prueba del hito 21 (`v0.8.0-2-g09c3914-dirty`) | Correcto según la salida del instalador: actualizado a `v0.9.0`, con copia de seguridad de la versión anterior dentro del contenedor |
@@ -613,7 +621,7 @@ El workflow también prueba todo cuando no puede calcular la lista: en un push q
 - **Arrastrar en pantallas táctiles.** Solo se ha probado con ratón; los controles de teclado funcionan también con toque.
 - **Recursos con un token sin permisos de administrador.** La falta de Supervisor se ha probado en real; el rechazo por permisos, solo por el código de Home Assistant.
 - **Home Assistant real, casos no probados:** instalaciones con miles de entidades, sensores de energía físicos, modo de recuperación y acceso por HTTPS.
-- **Proxmox VE real, casos no probados:** nodo caído, pérdida de quórum y nodo independiente. Solo se han probado con el simulador.
+- **Proxmox VE real, casos no probados:** el bloque del panel con un nodo caído (el aviso sí se ha visto, el 2026-12-17), pérdida de quórum y nodo independiente. Solo se han probado con el simulador.
 - Otros navegadores además de Chromium.
 - Compatibilidad con otras versiones de AdGuard Home.
 - Accesibilidad con lector de pantalla.
@@ -630,7 +638,7 @@ Los requisitos pendientes se probarán en su hito.
 | RF-04 | `TestLoginLimiter`, `TestLogoutRevokesSessionOnServer`, `TestPassword`, `TestExpiredSessionIsRejected`, E2E-03 |
 | RF-05 | E2E-12 |
 | RF-06 | E2E-13, E2E-51 |
-| RF-10 | `TestConnectionValidation`, `TestConnectionsNeverExposeSecret`, E2E-06, E2E-11 |
+| RF-10 | `TestConnectionValidation`, `TestConnectionsNeverExposeSecret`, E2E-06, E2E-11, `TestConnectionUsernameLimit` |
 | RF-11 | `TestMultipleConnectionsOfSameService` |
 | RF-12 | E2E-04 |
 | RF-13 | `TestConnectionTest`, E2E-05 |
@@ -656,7 +664,7 @@ Los requisitos pendientes se probarán en su hito.
 | RF-26 | E2E-25, E2E-37 |
 | RF-27 | `TestNewConnectionsFillThreeColumns`, E2E-24, E2E-38, E2E-54 |
 | RF-24 | `TestSettingsValidation`, `TestSettingsDefaultsAndSave`, E2E-26 |
-| RF-28 | `TestResolveDefault`, `TestResolveNone`, `TestResolveCustom`, `TestResolveUnknownStoredSlug`, `TestHas`, `TestLoadMissingIndex`, `TestLoadBrokenIndex`, `TestConnectionIconRoundTrip`, `TestMigrationKeepsDefaultIcon`, `TestDashboardDefaultIcon`, `TestConnectionIconChange`, `TestConnectionInvalidIcon`, `TestEveryTypeHasDefaultIcon`, `TestIconsCached`, `TestEditKeepsVanishedIcon`, `TestDefaultsMatchCatalog`, E2E-50, E2E-51 |
+| RF-28 | `TestResolveDefault`, `TestResolveNone`, `TestResolveCustom`, `TestResolveUnknownStoredSlug`, `TestHas`, `TestLoadMissingIndex`, `TestLoadBrokenIndex`, `TestConnectionIconRoundTrip`, `TestMigrationKeepsDefaultIcon`, `TestDashboardDefaultIcon`, `TestConnectionIconChange`, `TestConnectionInvalidIcon`, `TestEveryTypeHasDefaultIcon`, `TestIconsCached`, `TestEditKeepsVanishedIcon`, `TestDefaultsMatchCatalog`, E2E-50, E2E-51, E2E-61 |
 | RF-60 | INS-01, INS-07, INS-08, INS-09, INS-10 |
 | RF-70 | `TestCollect`, `TestParseSize`, E2E-31 |
 | RF-71 | `TestGatewayStates`, E2E-31 |
@@ -690,10 +698,10 @@ Los requisitos pendientes se probarán en su hito.
 | RF-120 | E2E-13, E2E-37, E2E-54 |
 | RF-121 | `TestMigrationKeepsAccess`, `TestShowAccessSaved`, `TestLinkGroupsRoundTrip`, `TestSaveLinksValidation`, `TestSaveLinksKeepsRetiredIcon`, `TestSaveLinksAtLimits`, `TestLinksRequireAuth`, `TestDashboardLinkGroups`, `TestConnectionShowAccess`, E2E-55 |
 | RF-122 | `TestOpenVPNIsOptional`, `TestCollectOpenVPN`, `TestOpenVPNDataHidesClients`, `TestOpenVPNAndWireGuardTogether`, `TestOpenVPNWithoutPrivilege`, `TestOpenVPNEmptyAndForeign`, `TestState` (opnsense), E2E-56 |
-| RF-123 | `TestParseURL`, `TestReadReturnsRetained`, `TestReadMissingTopics`, `TestReadTwice`, `TestDialErrors`, `TestOversizedPacket`, `TestClientIDChanges`, `TestCollect` (mosquitto), `TestCollectWithoutStats`, `TestCollectSkipsBadValues`, `TestMosquittoTarget`, `TestState` (mosquitto), E2E-57, E2E-58 |
-| RF-124 | `TestCredentials`, `TestMosquittoErrors`, `TestMosquittoConnectionRules`, E2E-57 |
+| RF-123 | `TestParseURL`, `TestReadReturnsRetained`, `TestReadMissingTopics`, `TestReadTwice`, `TestDialErrors`, `TestOversizedPacket`, `TestClientIDChanges`, `TestCollect` (mosquitto), `TestCollectWithoutStats`, `TestCollectSkipsBadValues`, `TestCollectOnlyBadValues`, `TestBrokerIgnoresGarbage`, `TestMosquittoTarget`, `TestState` (mosquitto), E2E-57, E2E-58 |
+| RF-124 | `TestCredentials`, `TestMosquittoErrors`, `TestMosquittoConnectionRules`, E2E-57, E2E-62 |
 | RF-125 | `TestOnlyReads`, `TestMosquittoDataHidesConnection`, `TestMosquittoConnectionRules`, E2E-58 |
-| RF-126 | `TestTarget` (zigbee2mqtt), `TestCollect` (zigbee2mqtt), `TestCollectNoAvailability`, `TestCollectPlainState`, `TestCollectStopped`, `TestCollectStale`, `TestCollectBadHealthValues`, `TestCollectNotFound`, `TestCollectLegacyAvailability`, `TestCollectAvailabilityUnreadable`, `TestOnlyReads` (zigbee2mqtt), `TestState` (zigbee2mqtt), `TestZigbee2MQTTConnectionRules`, E2E-59, E2E-60 |
+| RF-126 | `TestTarget` (zigbee2mqtt), `TestCollect` (zigbee2mqtt), `TestCollectNoAvailability`, `TestCollectPlainState`, `TestCollectStopped`, `TestCollectStale`, `TestCollectBadHealthValues`, `TestCollectNotFound`, `TestCollectLegacyAvailability`, `TestCollectAvailabilityUnreadable`, `TestCollectNothingToWatch`, `TestOnlyReads` (zigbee2mqtt), `TestState` (zigbee2mqtt), `TestZigbee2MQTTConnectionRules`, E2E-59, E2E-60 |
 | RF-127 | `TestCollect` (zigbee2mqtt), `TestCollectExcluded`, `TestCollectSlashName`, `TestCollectSkipsWildcardNames`, `TestCollectMissingAvailability`, `TestCollectPerDeviceAvailability`, `TestZigbee2MQTTDataHidesNames`, `TestState` (zigbee2mqtt), E2E-60 |
 | RF-61 | INS-04, INS-05, INS-06, INS-11, INS-12 |
 | RF-62 | `TestSetupRequiresTokenWhenConfigured`, `TestSetupTokenAttemptsAreLimited`, `TestEmptySetupTokenNeverMatches`, E2E-29, INS-02 |

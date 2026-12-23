@@ -159,7 +159,7 @@ func TestTarget(t *testing.T) {
 			t.Errorf("%s: %q, %v", url, base, err)
 		}
 	}
-	for _, url := range []string{"mqtt://a/z+", "mqtt://a/z#", "mqtt://a/$z", "mqtt://a/a//b", "mqtt://a/ z", "http://a", "mqtt://"} {
+	for _, url := range []string{"mqtt://a/z+", "mqtt://a/z#", "mqtt://a/$z", "mqtt://a/a//b", "mqtt://a/ z", "mqtt://a//z2m", "mqtt://a//", "mqtt://a/z%00", "mqtt://a/z%0A", "mqtt://a/z%7F", "http://a", "mqtt://"} {
 		if _, _, err := Target(url); err == nil {
 			t.Errorf("%s: debía fallar", url)
 		}
@@ -436,5 +436,20 @@ func TestCollectAvailabilityUnreadable(t *testing.T) {
 	got := data.(Data)
 	if got.DevicesTotal != 4 || got.DevicesOnline != nil || !reflect.DeepEqual(got.Notes(), []string{NoteNoAvailability}) {
 		t.Fatalf("%+v, notas %v", got, got.Notes())
+	}
+}
+
+// Sin nada que vigilar no falta la disponibilidad: es un «0/0», sin nota.
+func TestCollectNothingToWatch(t *testing.T) {
+	onlyCoordinator := standard()
+	onlyCoordinator.devices = onlyCoordinator.devices[:1]
+	excluded := standard()
+	excluded.devices = excluded.devices[:2]
+	excluded.options = map[string]map[string]any{ieee(1): {"availability": false}}
+	for name, f := range map[string]fixture{"solo coordinador": onlyCoordinator, "todos excluidos": excluded} {
+		got, _ := collect(t, f)
+		if got.DevicesTotal != 0 || got.DevicesOnline == nil || *got.DevicesOnline != 0 || len(got.Notes()) != 0 {
+			t.Errorf("%s: %+v, notas %v", name, got, got.Notes())
+		}
 	}
 }

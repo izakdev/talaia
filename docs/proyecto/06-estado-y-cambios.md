@@ -27,8 +27,21 @@
 | 21 | OPNsense: estado de OpenVPN, junto a WireGuard | Terminado y verificado con el OPNsense del cliente, publicado en `v0.9.0` |
 | 22 | Mosquitto por MQTT: estado, clientes, mensajes y tiempo encendido | Terminado y verificado con el Mosquitto del cliente, publicado en `v0.10.0` |
 | 23 | Zigbee2MQTT por MQTT: estado del puente y aviso de dispositivos que no responden | Terminado y verificado con el Zigbee2MQTT del cliente, publicado en `v0.11.0` |
+| 24 | Mantenimiento: iconos oscuros legibles y menores de las integraciones por MQTT | Terminado y verificado en el panel del cliente |
 
 ## Historial
+
+### Hito 24 (2026-12-23)
+
+**Corregido:**
+- En modo oscuro, el icono de Mosquitto y otros logotipos muy oscuros se ven con el color del texto, también en el catálogo, los formularios y el editor del panel (DEC-67).
+- Zigbee2MQTT: la dirección rechaza un topic base que empiece por barra o lleve caracteres de control, y el mensaje explica todo lo que no se admite; sin dispositivos que vigilar sale «0/0», sin pedir que se active la disponibilidad.
+- Mosquitto: «Sin estadísticas» sale también si llegan, pero ninguna es válida.
+- En las conexiones por MQTT, vaciar el usuario borra la contraseña escrita, que ya no reaparece.
+- El usuario de una conexión admite hasta 256 caracteres.
+- Los manuales precisan cuándo no llega un segundo aviso y qué significa «En línea» en Zigbee2MQTT.
+
+**Descartado,** de lo que quedaba de los hitos 22 y 23: el código de una consulta cancelada, que nadie llega a ver, y los mensajes con QoS mayor que 0, que un broker no puede enviar a una suscripción con QoS 0.
 
 ### `v0.11.0` (2026-12-19)
 

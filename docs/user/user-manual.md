@@ -562,7 +562,7 @@ Talaia reads the status of the **Mosquitto** broker over **MQTT**, the same prot
 | Field | What to enter |
 |---|---|
 | MQTT broker address | `mqtt://` and the broker address, for example `mqtt://mosquitto.local`. Use `mqtts://` if it has TLS. Add `:port` if it isn't 1883 or 8883 |
-| User (optional) | The MQTT user. Leave it empty if your broker doesn't ask for one |
+| User (optional) | The MQTT user, up to 256 characters, as in the other connections. Leave it empty if your broker doesn't ask for one |
 | Password | That user's password. You can only type it if there is a user |
 | Link to open the service | Optional. Without it, the block name links nowhere |
 | Don't verify the TLS certificate | Only has an effect with `mqtts://` and a self-signed certificate |
@@ -609,7 +609,7 @@ availability:
   enabled: true
 ```
 
-Without it, or if Talaia's user can't read it, the block only shows the device total. If a device is turned off on purpose, exclude it so it doesn't alert, with `availability: false` in its `devices` entry. The reference is the [Zigbee2MQTT documentation](https://www.zigbee2mqtt.io/guide/configuration/device-availability.html).
+Without it, or if Talaia's user can't read it, the block only shows the device total. If there are none to monitor, it shows "0/0". If a device is turned off on purpose, exclude it so it doesn't alert, with `availability: false` in its `devices` entry. The reference is the [Zigbee2MQTT documentation](https://www.zigbee2mqtt.io/guide/configuration/device-availability.html).
 
 ![Zigbee2MQTT block](img/35-panel-zigbee2mqtt.png)
 
@@ -621,7 +621,7 @@ A mains-powered device takes about 10 minutes to be considered down, and a batte
 
 | Indicator | Meaning |
 |---|---|
-| Green circle: **Online** | The bridge works and every monitored device responds |
+| Green circle: **Online** | The bridge works and no monitored device has stopped responding. One that hasn't published its status yet counts in the total, but not as down |
 | Amber triangle: **2 not responding** | Those devices have stopped responding |
 | Amber triangle: **Stale data** | Zigbee2MQTT hasn't sent its health report in more than 30 minutes: it may be stuck |
 | Amber triangle: **Network open** | New devices are allowed to join. Close it when you finish pairing |
@@ -649,7 +649,7 @@ Each block shows its service's icon. If you'd rather have another one (for examp
 - **No icon:** the first option in the search. The block shows just its name.
 - **Reset:** goes back to the service's icon.
 
-Talaia ships with the [Simple Icons](https://simpleicons.org) logos, over 3,400 brands, so it doesn't connect to the Internet to show them. If a logo is black and you use dark mode, it is drawn in the text colour so you can see it:
+Talaia ships with the [Simple Icons](https://simpleicons.org) logos, over 3,400 brands, so it doesn't connect to the Internet to show them. If a logo is black or very dark and you use dark mode, it is drawn in the text colour so you can see it:
 
 ![Black icon on a phone in dark mode](img/29-icono-movil-oscuro.png)
 
@@ -853,7 +853,7 @@ Telegram and ntfy.sh need the Talaia machine to have Internet access. If it does
 - Availability checks one device per connection, only over TCP or HTTP, without ping, and only an HTTP 2xx or 3xx code counts as a response.
 - The printer block doesn't show the drum, the belt, the waste toner box or the page counter, because IPP doesn't give them, and with `ipp://` the query isn't encrypted; no password travels over it.
 - The Mosquitto block doesn't show its machine's CPU or memory, and with `mqtt://` the password, if there is one, travels unencrypted.
-- The Zigbee2MQTT block gives counts, not names or battery. If a device is already not responding, another one going down changes the number but sends no new alert.
+- The Zigbee2MQTT block gives counts, not names or battery. If the block is already amber, because a device is not responding or for another reason, such as the open network, another one going down changes the number but sends no new alert.
 - Notifications alert on colour changes, without reminders: a label change within the same colour doesn't alert, and every active channel receives every alert.
 
 The status of each item is in [Status and changes](../proyecto/06-estado-y-cambios.md), in Spanish.

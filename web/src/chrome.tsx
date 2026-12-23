@@ -4,7 +4,7 @@ import { useI18n } from "./i18n";
 
 export function IntegrationIcon({ icon }: { icon: { path: string; hex: string; title: string } }) {
   return (
-    <svg className="integration-icon" viewBox="0 0 24 24" aria-hidden="true" fill={`#${icon.hex}`}>
+    <svg className={["integration-icon", ...lowContrastClasses(icon.hex)].join(" ")} viewBox="0 0 24 24" aria-hidden="true" fill={`#${icon.hex}`}>
       <path d={icon.path} />
     </svg>
   );
@@ -20,22 +20,26 @@ function luminance(hex: string) {
 }
 
 /**
- * Indica si el color de la marca apenas se distingue del fondo de un bloque
- * (contraste por debajo de 1,5 con --surface en cada tema): entonces se pinta con el color del texto.
+ * Indica si el color de la marca apenas se distingue del fondo de un bloque (contraste con
+ * --surface por debajo de 2 en oscuro y de 1,5 en claro): entonces se pinta con el color del texto.
  */
 export function lowContrast(hex: string): { dark: boolean; light: boolean } {
   const l = luminance(hex);
-  return { dark: l < 0.08, light: l > 0.65 };
+  return { dark: l < 0.116, light: l > 0.65 };
+}
+
+function lowContrastClasses(hex: string): string[] {
+  const low = lowContrast(hex);
+  return [low.dark && "low-on-dark", low.light && "low-on-light"].filter((c) => c !== false);
 }
 
 /** Icono de /icons/, pintado como máscara con el color de su marca. */
 export function BrandIcon({ icon, className }: { icon: BrandIconData | null; className?: string }) {
   if (!icon) return null;
-  const low = lowContrast(icon.hex);
   const style = { "--icon-url": `url(/icons/${icon.slug}.svg)`, "--icon-color": `#${icon.hex}` } as CSSProperties;
   return (
     <span
-      className={["brand-icon", low.dark && "low-on-dark", low.light && "low-on-light", className].filter(Boolean).join(" ")}
+      className={["brand-icon", ...lowContrastClasses(icon.hex), className].filter(Boolean).join(" ")}
       style={style}
       data-icon={icon.slug}
       aria-hidden="true"

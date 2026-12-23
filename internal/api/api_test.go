@@ -1211,3 +1211,20 @@ func TestZigbee2MQTTConnectionRules(t *testing.T) {
 		}
 	}
 }
+
+// El usuario tiene un límite en todos los tipos que lo guardan.
+func TestConnectionUsernameLimit(t *testing.T) {
+	c, _ := newServer(t)
+	c.want(200, "POST", "/api/setup", creds())
+	for kind, url := range map[string]string{"mosquitto": "mqtt://192.0.2.40", "zigbee2mqtt": "mqtt://192.0.2.40", "adguard": "http://192.0.2.40"} {
+		conn := func(username string) map[string]any {
+			return map[string]any{"name": "Servicio", "type": kind, "base_url": url, "username": username, "secret": "clave", "interval_seconds": 30}
+		}
+		c.want(201, "POST", "/api/admin/connections", conn(strings.Repeat("ñ", 256)))
+		for _, path := range []string{"/api/admin/connections", "/api/admin/connections/test"} {
+			if got := c.want(400, "POST", path, conn(strings.Repeat("a", 257))); !strings.Contains(got, "username_too_long") {
+				t.Errorf("%s en %s: %s", kind, path, got)
+			}
+		}
+	}
+}

@@ -10,6 +10,7 @@ import (
 	"math"
 	"strings"
 	"time"
+	"unicode"
 
 	"github.com/izakdev/talaia/internal/integrations"
 	"github.com/izakdev/talaia/internal/integrations/mqtt"
@@ -38,7 +39,7 @@ type Data struct {
 	Running bool `json:"running"`
 	// DevicesTotal cuenta los dispositivos vigilados.
 	DevicesTotal int `json:"devices_total"`
-	// DevicesOnline es nil si ninguno tiene activada la disponibilidad.
+	// DevicesOnline es nil si hay dispositivos, pero no llega la disponibilidad de ninguno.
 	DevicesOnline   *int     `json:"devices_online"`
 	DevicesOffline  int      `json:"devices_offline"`
 	PermitJoin      bool     `json:"permit_join"`
@@ -76,11 +77,14 @@ func Target(base string) (mqtt.Address, string, error) {
 	if strings.Contains(base, "#") {
 		return address, "", errors.New("el topic base no admite #")
 	}
+	if strings.HasPrefix(address.Path, "/") || strings.ContainsFunc(address.Path, unicode.IsControl) {
+		return address, "", errors.New("el topic base no admite niveles vacíos ni caracteres de control")
+	}
 	topic := strings.TrimSuffix(address.Path, "/")
 	if topic == "" {
 		return address, DefaultBase, nil
 	}
-	if strings.ContainsAny(topic, "+# \t") || strings.HasPrefix(topic, "$") || strings.Contains(topic, "//") {
+	if strings.ContainsAny(topic, "+# ") || strings.HasPrefix(topic, "$") || strings.Contains(topic, "//") {
 		return address, "", errors.New("el topic base no admite +, #, espacios, niveles vacíos ni empezar por $")
 	}
 	return address, topic, nil
@@ -177,6 +181,10 @@ func (c *client) Collect(ctx context.Context) (any, error) {
 		if watched(options.Availability, enabled(info.Config.Availability)) {
 			availability = append(availability, base+"/"+d.Name+"/availability")
 		}
+	}
+	if data.DevicesTotal == 0 {
+		// Sin nada que vigilar no falta ningún dato: «0/0», sin nota.
+		data.DevicesOnline = new(int)
 	}
 	if len(availability) > 0 {
 		// Con la disponibilidad activada solo en algunos, el total es el de esos.
