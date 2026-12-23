@@ -1,6 +1,7 @@
-import { Fragment, useEffect, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useId, useState, type ReactNode } from "react";
 import type { BrandIconData, DashboardLinkGroup } from "./api";
 import { BrandIcon, LanguageSwitch, Tower } from "./chrome";
+import { useFolds } from "./folds";
 import { useI18n } from "./i18n";
 import { relativeTime, StateLabel, ToneMark, useNow, type AccessItem, type Watched, type WatchState } from "./status";
 
@@ -41,6 +42,7 @@ interface LookoutProps {
 export function Lookout({ summary, goTo, pages, currentPageId, access, linkGroups, navigate, version, children }: LookoutProps) {
   const { t } = useI18n();
   const wide = useViewportWidth() >= WIDE_FROM_PX;
+  const { isFolded, toggle } = useFolds();
   const link = (to: string, label: string, className: string, current?: boolean) => (
     <a
       key={to}
@@ -96,28 +98,22 @@ export function Lookout({ summary, goTo, pages, currentPageId, access, linkGroup
             </section>
           )}
           {access.length > 0 && (
-            <section className="side-section">
-              <h2>{t("panel.services")}</h2>
-              <ul className="access-list">
-                {access.map((item) => (
-                  <li key={item.id}>
-                    <AccessLink name={item.name} url={item.link} icon={item.icon} tone={item.tone} />
-                  </li>
-                ))}
-              </ul>
-            </section>
+            <FoldingSection title={t("panel.services")} folded={isFolded(SERVICES)} toggle={() => toggle(SERVICES)} trouble={worst(access)}>
+              {access.map((item) => (
+                <li key={item.id}>
+                  <AccessLink name={item.name} url={item.link} icon={item.icon} tone={item.tone} />
+                </li>
+              ))}
+            </FoldingSection>
           )}
           {linkGroups.map((group, i) => (
-            <section key={i} className="side-section">
-              <h2>{group.name}</h2>
-              <ul className="access-list">
-                {group.links.map((link, j) => (
-                  <li key={j}>
-                    <AccessLink name={link.name} url={link.url} icon={link.icon} />
-                  </li>
-                ))}
-              </ul>
-            </section>
+            <FoldingSection key={i} title={group.name} folded={isFolded(groupId(group.name))} toggle={() => toggle(groupId(group.name))}>
+              {group.links.map((link, j) => (
+                <li key={j}>
+                  <AccessLink name={link.name} url={link.url} icon={link.icon} />
+                </li>
+              ))}
+            </FoldingSection>
           ))}
           <div className="side-foot">
             {admin}
@@ -168,6 +164,50 @@ export function Lookout({ summary, goTo, pages, currentPageId, access, linkGroup
       {main}
       <footer className="version">Talaia {version}</footer>
     </div>
+  );
+}
+
+// Los servicios y los grupos de enlaces no comparten identificador, aunque un grupo se llame «Servicios».
+const SERVICES = "services";
+const groupId = (name: string) => `links:${name}`;
+
+/** El peor estado que pide atención, si lo hay. */
+function worst(access: AccessItem[]): "warn" | "bad" | undefined {
+  return (["bad", "warn"] as const).find((tone) => access.some((item) => item.tone === tone));
+}
+
+interface FoldingSectionProps {
+  title: string;
+  folded: boolean;
+  toggle: () => void;
+  trouble?: "warn" | "bad";
+  children: ReactNode;
+}
+
+/** Un grupo de la columna que se pliega con su título. Plegado, avisa si algo de dentro pide atención. */
+function FoldingSection({ title, folded, toggle, trouble, children }: FoldingSectionProps) {
+  const { t } = useI18n();
+  const list = useId();
+  return (
+    <section className="side-section">
+      <h2>
+        <button type="button" className="fold" aria-expanded={!folded} aria-controls={list} onClick={toggle}>
+          <svg className="fold-mark" viewBox="0 0 16 16" aria-hidden="true">
+            <path d="M5 2.5 12 8 5 13.5Z" fill="currentColor" />
+          </svg>
+          <span className="fold-title">{title}</span>
+          {folded && trouble && (
+            <span className={`access-tone ${trouble}`}>
+              <ToneMark tone={trouble} />
+              <span className="visually-hidden">{t("watch.attention.one")}</span>
+            </span>
+          )}
+        </button>
+      </h2>
+      <ul id={list} className="access-list" hidden={folded}>
+        {children}
+      </ul>
+    </section>
   );
 }
 

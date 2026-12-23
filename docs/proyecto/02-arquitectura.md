@@ -98,6 +98,7 @@ Los motivos detallados están en [Decisiones](05-decisiones.md).
 | `web/src/widgets` | Contenido y pie del bloque de cada integración |
 | `web/src/Dashboard.tsx` | Panel: resumen de estados, accesos y bloques de la página |
 | `web/src/Lookout.tsx` | Carcasa del panel: columna lateral desde 1100 px de ventana, barra superior por debajo (DEC-59), con los servicios y los grupos de enlaces guardados (DEC-60) |
+| `web/src/folds.ts` | Grupos plegados de la columna, guardados en `localStorage` (`talaia.folded`) y compartidos entre pestañas (DEC-68) |
 | `web/src/status.tsx` | Piezas compartidas del estado: forma de cada tono, etiqueta, antigüedad y tipos del resumen y los accesos |
 | `web/src/stack.ts` | Colocación de los bloques según el ancho real del área y la altura de su contenido |
 | `web/src/IconPicker.tsx` | Buscador de iconos del formulario de conexión |

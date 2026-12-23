@@ -125,7 +125,7 @@ Once there are services, each one has its own block, with the service's icon nex
 - **The summary:** whether everything is fine, for example "All 12 services are fine", and when the data was last updated. If a service has a warning or is failing, it names it with its reason, even if it is on another page, for example "NAS: Volume almost full", and tells you how many are still fine. Click a name to go to its block. The lighthouse's light changes too: amber for warnings and red for failures. Those blocks also get a stripe of the same colour along their top edge.
 - **The pages,** if you have more than one.
 - **The services:** a link to each service on the dashboard, with its icon and the shape of its status, which opens it in a new tab. That way you don't need to remember their addresses. If you don't want one here, edit its connection and untick **Show in the sidebar shortcuts**; the service stays on the dashboard.
-- **Your links:** sites Talaia doesn't monitor, like your router's web page or an external tool, each group in its own section. You create them in [Links](#saved-links).
+- **Your links:** sites Talaia doesn't monitor, like your router's web page or an external tool, each group in its own section. You create them in [Links](#saved-links). You can [collapse](#saved-links) the services and each group by clicking its title.
 - **At the bottom,** administration, the language and Talaia's version.
 
 **Fitting everything without scrolling:** in the [dashboard editor](#arranging-the-dashboard), set the blocks to a quarter of a row. On a screen about 2000 px wide, four then fit per row and a dozen services fit without scrolling. On a narrower screen, such as a laptop's, Talaia widens the blocks that would be too narrow and puts three per row; the column stays in view. With the keyboard, the first stop is **Skip to services**, which takes you straight to the blocks.
@@ -689,6 +689,8 @@ To keep sites Talaia doesn't monitor at hand (your router's web page, a camera's
 ![Links editor with two groups](img/31-editor-enlaces.png)
 
 In the column, below **Services**, each group gets its own section with its name, in the order you chose. A group with no links isn't shown. On a phone they go in the same row as the services, with each group's name before its links.
+
+**Collapsing groups:** in the column, click a group's title, or **Services**, to collapse it, and again to open it. The triangle points right when it's collapsed and down when it's open. Each browser remembers its own, so every computer can be different. If you collapse **Services** and one of them needs attention, you'll see an amber triangle or a red square next to the title. If you rename a collapsed group, it opens again. On a phone they don't collapse.
 
 ![Column with the services and two groups of links](img/32-panel-con-enlaces.png)
 
