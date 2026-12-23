@@ -316,6 +316,76 @@ const scenarios = [
     adguard.state.protection = true;
     await page.getByText("Protección activa").waitFor();
   }],
+  ["E2E-63", "Grupos plegables en la columna, recordados en el navegador y con aviso si algo falla dentro", async () => {
+    const saveGroups = (groups) =>
+      page.evaluate(async (body) => {
+        const response = await fetch("/api/admin/links", { method: "PUT", headers: { "Content-Type": "application/json" }, body });
+        return response.status;
+      }, JSON.stringify({ groups }));
+    // Un grupo puede llamarse igual que el apartado de los servicios: se pliegan por separado.
+    const link = (name) => ({ id: name.toLowerCase(), name, url: `http://${name.toLowerCase()}.example.com/`, icon: "" });
+    assert.equal(await saveGroups([{ id: "g1", name: "Servicios", links: [link("Router")] }, { id: "g2", name: "Externos", links: [link("Wiki"), link("Foro")] }]), 200);
+    await page.reload();
+    const side = page.locator(".lookout-side");
+    const section = (i) => side.locator(".side-section").nth(i);
+    const toggle = (i) => section(i).getByRole("button");
+    const links = (i) => section(i).getByRole("link");
+    const expanded = async () => Promise.all([0, 1, 2].map((i) => toggle(i).getAttribute("aria-expanded")));
+    await links(2).first().waitFor();
+    // Al principio, todo abierto. Se pliega con el título entero, y cada grupo por separado.
+    assert.deepEqual(await expanded(), ["true", "true", "true"]);
+    await section(2).getByRole("heading", { name: "Externos" }).click();
+    assert.deepEqual(await expanded(), ["true", "true", "false"]);
+    assert.equal(await links(2).count(), 0);
+    // Con el teclado, y el foco se queda en el título.
+    await toggle(0).focus();
+    await page.keyboard.press("Enter");
+    assert.deepEqual(await expanded(), ["false", "true", "false"]);
+    assert.equal(await toggle(0).evaluate((el) => el === document.activeElement), true);
+    assert.equal(await links(1).count(), 1);
+    // Se recuerda al recargar.
+    await page.reload();
+    await toggle(2).waitFor();
+    assert.deepEqual(await expanded(), ["false", "true", "false"]);
+    // Plegado y en orden, sin marca; si un servicio falla, la del peor estado, sin abrirse solo.
+    const mark = toggle(0).locator(".access-tone");
+    assert.equal(await mark.count(), 0);
+    adguard.state.protection = false;
+    await toggle(0).locator(".access-tone.warn").waitFor();
+    await section(0).getByRole("button", { name: "Servicios Necesita atención" }).waitFor();
+    assert.equal(await toggle(0).getAttribute("aria-expanded"), "false");
+    // Abierto, la marca está en el servicio y no en el título.
+    await toggle(0).click();
+    assert.equal(await mark.count(), 0);
+    await links(0).locator(".access-tone.warn").waitFor();
+    adguard.state.protection = true;
+    await links(0).locator(".access-tone.good").waitFor();
+    // Una caída se marca en rojo.
+    await toggle(0).click();
+    await adguard.stop();
+    await toggle(0).locator(".access-tone.bad").waitFor();
+    await adguard.start();
+    await mark.waitFor({ state: "detached" });
+    await toggle(0).click();
+    // Otra pestaña del mismo navegador sigue el cambio.
+    const other = await context.newPage();
+    await other.goto(BASE);
+    const otherToggle = other.locator(".lookout-side .side-section").nth(2).getByRole("button");
+    await otherToggle.waitFor();
+    await toggle(2).click();
+    await other.waitForFunction(() => document.querySelectorAll(".lookout-side .side-section button")[2]?.getAttribute("aria-expanded") === "true");
+    // En la barra del móvil los accesos siguen todos a la vista.
+    await toggle(2).click();
+    await other.setViewportSize({ width: 375, height: 800 });
+    await other.locator(".access-row").getByRole("link", { name: /Wiki/ }).waitFor();
+    assert.equal(await other.locator(".access-row button").count(), 0);
+    await other.close();
+    await toggle(2).click();
+    assert.deepEqual(await expanded(), ["true", "true", "true"]);
+    assert.equal(await saveGroups([]), 200);
+    await page.reload();
+    await page.getByText("Protección activa").waitFor();
+  }],
   ["E2E-09", "Caída y recuperación del servicio", async () => {
     await adguard.stop();
     await page.getByText("No se puede conectar con el servicio").waitFor();
@@ -1915,6 +1985,18 @@ const scenarios = [
     await context.unroute("http://router.example.com/**");
     await page.mouse.move(0, 0);
     await shot(page, "32-panel-con-enlaces");
+    // Con un aviso y un fallo a la vez, el título plegado marca el fallo, esté donde esté.
+    const services = side.getByRole("button", { name: /^Servicios/ });
+    await services.click();
+    adguard.state.protection = false;
+    await services.locator(".access-tone.warn").waitFor();
+    await wgdashboard.stop();
+    await services.locator(".access-tone.bad").waitFor();
+    assert.equal(await services.locator(".access-tone").count(), 1);
+    await wgdashboard.start();
+    adguard.state.protection = true;
+    await services.locator(".access-tone").waitFor({ state: "detached" });
+    await services.click();
 
     // En el móvil, una sola fila con el nombre de cada grupo delante de sus enlaces.
     await page.setViewportSize({ width: 375, height: 800 });

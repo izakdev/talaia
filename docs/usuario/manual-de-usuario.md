@@ -125,7 +125,7 @@ Cuando hay servicios, cada uno tiene su propio bloque, con el icono del servicio
 - **El resumen:** si todo va bien, por ejemplo «Los 12 servicios están en orden», y cuándo se actualizaron los datos por última vez. Si algún servicio tiene un aviso o falla, lo nombra con su motivo, aunque esté en otra página, por ejemplo «NAS: Volumen casi lleno», y te dice cuántos siguen en orden. Pulsa un nombre para ir a su bloque. La luz del faro también cambia: ámbar con avisos y roja con fallos. Esos bloques llevan además una franja del mismo color en su borde superior.
 - **Las páginas,** si tienes más de una.
 - **Los servicios:** un enlace a cada servicio del panel, con su icono y la forma de su estado, que lo abre en una pestaña nueva. Así no tienes que recordar sus direcciones. Si no quieres alguno aquí, edita su conexión y desmarca **Mostrar en los accesos de la columna**; el servicio sigue en el panel.
-- **Tus enlaces:** los sitios que Talaia no vigila, como la web del router o una herramienta externa, cada grupo en su apartado. Los creas en [Enlaces](#enlaces-guardados).
+- **Tus enlaces:** los sitios que Talaia no vigila, como la web del router o una herramienta externa, cada grupo en su apartado. Los creas en [Enlaces](#enlaces-guardados). Puedes [plegar](#enlaces-guardados) los servicios y cada grupo pulsando su título.
 - **Al pie,** la administración, el idioma y la versión de Talaia.
 
 **Que quepa todo sin desplazarte:** en el [editor del panel](#organizar-el-panel), pon los bloques a un cuarto de fila. En una pantalla de unos 2000 px de ancho caben así cuatro por fila y una docena de servicios sin desplazarte. En una pantalla más estrecha, como la de un portátil, Talaia ensancha los bloques que quedarían demasiado estrechos y van tres por fila; la columna sigue a la vista. Con el teclado, lo primero es **Saltar a los servicios**, que lleva directamente a los bloques.
@@ -689,6 +689,8 @@ Para tener a mano sitios que Talaia no vigila (la web del router, la de una cám
 ![Editor de enlaces con dos grupos](img/31-editor-enlaces.png)
 
 En la columna, debajo de **Servicios**, cada grupo tiene su apartado con su nombre, en el orden que hayas elegido. Un grupo sin enlaces no se muestra. En el móvil van en la misma fila que los servicios, con el nombre de cada grupo delante de sus enlaces.
+
+**Plegar grupos:** en la columna, pulsa el título de un grupo, o el de **Servicios**, para plegarlo, y otra vez para abrirlo. El triángulo apunta a la derecha si está plegado y hacia abajo si está abierto. Cada navegador recuerda los suyos, así que puedes tener distinto cada ordenador. Si pliegas **Servicios** y alguno necesita atención, verás junto al título un triángulo ámbar o un cuadrado rojo. Si cambias el nombre de un grupo plegado, vuelve a salir abierto. En el móvil no se pliegan.
 
 ![Columna con los servicios y dos grupos de enlaces](img/32-panel-con-enlaces.png)
 
