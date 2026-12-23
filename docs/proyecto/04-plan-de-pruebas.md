@@ -622,7 +622,7 @@ El workflow también prueba todo cuando no puede calcular la lista: en un push q
 - **WGDashboard real, casos no probados:** peers conectados, varios túneles y túneles AmneziaWG. Solo se han probado con el simulador. Tampoco se ha revisado la API pública con este servicio, aunque la cubren `TestWGDashboardDataHidesInfrastructure` y E2E-14.
 - **Agentes Edge y contenedores con problemas en un Portainer real.** Solo se han probado con el simulador.
 - **OPNsense real, casos no probados:** gateway degradado o caído, comparación de las cifras con su interfaz y nombres exactos de los privilegios mínimos.
-- **Marcha atrás automática en un Proxmox VE real.** Solo se ha probado en CI (INS-06 e INS-11).
+- **Marcha atrás automática en un Proxmox VE real.** Se ha visto una cancelación antes de terminar la copia, que volvió a arrancar la versión instalada (2026-12-23). Restaurar el binario y la base de datos desde la copia solo se ha probado en CI (INS-06 e INS-11).
 - **Instalación nueva con descarga desde GitHub en un Proxmox VE real.** La descarga se ha probado al actualizar; las instalaciones reales usaron `--binary`.
 - **Arrastrar en pantallas táctiles.** Solo se ha probado con ratón; los controles de teclado funcionan también con toque.
 - **Recursos con un token sin permisos de administrador.** La falta de Supervisor se ha probado en real; el rechazo por permisos, solo por el código de Home Assistant.
